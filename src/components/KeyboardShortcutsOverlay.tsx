@@ -28,6 +28,8 @@ function formatKeys(s: (typeof SHORTCUTS)[number]) {
     s.key === "," ? "," :
     s.key === "/" ? "/" :
     s.key === "?" ? "?" :
+    s.key.toLowerCase() === "enter" ? "Enter" :
+    s.key.toLowerCase() === "space" || s.key === " " ? "Space" :
     s.key.toUpperCase();
   parts.push(keyLabel);
   return parts;

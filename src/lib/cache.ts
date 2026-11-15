@@ -49,6 +49,18 @@ type CacheRecord<T> = {
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
+/** Transient IDB error names worth retrying on. */
+const RETRIABLE_CACHE_ERRORS = new Set(["InvalidStateError", "AbortError", "QuotaExceededError", "UnknownError"]);
+const MAX_CACHE_RETRIES = 2;
+
+function isCacheRetriable(err: unknown): boolean {
+  if (!err) return false;
+  const name = (err as DOMException)?.name;
+  if (name && RETRIABLE_CACHE_ERRORS.has(name)) return true;
+  const msg = String((err as Error)?.message || err);
+  return msg.includes("connection is closing") || msg.includes("object store was not found");
+}
+
 function openDb(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") return Promise.reject(new Error("IndexedDB unavailable"));
   if (dbPromise) return dbPromise;
@@ -63,16 +75,28 @@ function openDb(): Promise<IDBDatabase> {
         }
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      // Auto-recover from stale handles: if the browser closes the connection
+      // (e.g. storage pressure, version change), reset so the next call reopens.
+      db.onclose = () => { dbPromise = null; };
+      db.onversionchange = () => { db.close(); dbPromise = null; };
+      resolve(db);
+    };
+    req.onerror = () => {
+      dbPromise = null;
+      reject(req.error);
+    };
   });
   return dbPromise;
 }
 
-function tx<T>(ns: CacheNamespace, mode: IDBTransactionMode, fn: (store: IDBObjectStore) => Promise<T> | T): Promise<T> {
-  return openDb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
+async function tx<T>(ns: CacheNamespace, mode: IDBTransactionMode, fn: (store: IDBObjectStore) => Promise<T> | T): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= MAX_CACHE_RETRIES; attempt++) {
+    try {
+      const db = await openDb();
+      return await new Promise<T>((resolve, reject) => {
         const t = db.transaction(ns, mode);
         const store = t.objectStore(ns);
         Promise.resolve(fn(store)).then(
@@ -81,8 +105,15 @@ function tx<T>(ns: CacheNamespace, mode: IDBTransactionMode, fn: (store: IDBObje
         );
         t.onerror = () => reject(t.error);
         t.onabort = () => reject(t.error);
-      }),
-  );
+      });
+    } catch (err) {
+      lastError = err;
+      if (!isCacheRetriable(err) || attempt >= MAX_CACHE_RETRIES) break;
+      dbPromise = null; // force reconnect
+      await new Promise((r) => setTimeout(r, 100 * (attempt + 1)));
+    }
+  }
+  throw lastError;
 }
 
 function reqPromise<T>(req: IDBRequest<T>): Promise<T> {
@@ -146,7 +177,7 @@ export async function cacheGet<T>(ns: CacheNamespace, key: string): Promise<T | 
     const { ttlMs } = LIMITS[ns];
     if (Date.now() - rec.createdAt > ttlMs) return null;
     // Best-effort LRU bookkeeping — fire-and-forget so reads stay fast.
-    void tx(ns, "readwrite", (s) => reqPromise(s.put({ ...rec, accessedAt: Date.now(), hits: rec.hits + 1 }))).catch(() => {});
+    void tx(ns, "readwrite", (s) => reqPromise(s.put({ ...rec, accessedAt: Date.now(), hits: rec.hits + 1 }))).catch(() => { });
     return rec.value;
   } catch {
     return null;
@@ -216,14 +247,31 @@ export async function clearCache(ns?: CacheNamespace): Promise<void> {
 }
 
 async function enforceLimit(ns: CacheNamespace): Promise<void> {
-  const { maxEntries } = LIMITS[ns];
+  const { maxEntries, ttlMs } = LIMITS[ns];
   try {
+    // First pass: evict TTL-expired entries to free space before counting.
+    const now = Date.now();
+    await tx(ns, "readwrite", (s) => new Promise<void>((resolve, reject) => {
+      const cursorReq = s.openCursor();
+      cursorReq.onsuccess = () => {
+        const cursor = cursorReq.result;
+        if (!cursor) { resolve(); return; }
+        const rec = cursor.value as CacheRecord<unknown>;
+        if (rec.createdAt && now - rec.createdAt > ttlMs) {
+          cursor.delete();
+        }
+        cursor.continue();
+      };
+      cursorReq.onerror = () => reject(cursorReq.error);
+    })).catch(() => { /* TTL sweep is best-effort */ });
+
+    // Second pass: if still over cap, evict LRU overflow.
     const count = await tx<number>(ns, "readonly", (s) => reqPromise(s.count()));
     if (count <= maxEntries) return;
     const overflow = count - maxEntries;
-    // Walk the accessedAt index oldest-first and delete `overflow` entries.
     await tx(ns, "readwrite", (s) => new Promise<void>((resolve, reject) => {
-      const cursorReq = s.index("accessedAt").openCursor();
+      const idx = s.index("accessedAt");
+      const cursorReq = idx.openCursor();
       let removed = 0;
       cursorReq.onsuccess = () => {
         const cursor = cursorReq.result;
@@ -232,9 +280,12 @@ async function enforceLimit(ns: CacheNamespace): Promise<void> {
         removed += 1;
         cursor.continue();
       };
-      cursorReq.onerror = () => reject(cursorReq.error);
+      cursorReq.onerror = () => {
+        // Partial eviction is acceptable — resolve rather than reject
+        resolve();
+      };
     }));
-  } catch { /* ignore */ }
+  } catch { /* cache eviction is best-effort, never throw to callers */ }
 }
 
 function approxBytes(value: unknown): number {

@@ -678,9 +678,23 @@ export function resolveProfile(config: LlmConfig): LocalProfile {
 export async function runLocalPipeline(
   config: LlmConfig,
   transcript: string,
-  opts: PipelineOptions = {},
+  briefOrOpts?: LocalBrief | PipelineOptions,
+  onProgressCb?: (e: ProgressEvent) => void,
 ): Promise<LocalPipelineResult> {
-  const onProgress = opts.onProgress ?? (() => {});
+  const isOptionsObject = Boolean(
+    briefOrOpts &&
+      typeof briefOrOpts === "object" &&
+      ("budget" in briefOrOpts || "onProgress" in briefOrOpts || (!("genre" in briefOrOpts) && !("vibeTag" in briefOrOpts) && !("attitude" in briefOrOpts) && "brief" in briefOrOpts))
+  );
+
+  const opts: PipelineOptions = isOptionsObject
+    ? (briefOrOpts as PipelineOptions)
+    : {
+        brief: briefOrOpts as LocalBrief | undefined,
+        onProgress: onProgressCb,
+      };
+
+  const onProgress = onProgressCb ?? opts.onProgress ?? (() => {});
   const brief = opts.brief;
 
   // Derive profile and budget

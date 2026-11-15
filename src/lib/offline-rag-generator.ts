@@ -142,6 +142,17 @@ function matchCadenceLength(line: string, targetSyllables: number, region?: stri
       : ["now", "yeah", "see"];
     const filler = fillers[Math.floor(Math.random() * fillers.length)];
     current = `${current} ${filler}`;
+    count = countSyllables(current);
+  }
+
+  // Too long: trim non-essential internal words while preserving the final rhyme word
+  if (count > targetSyllables + 1) {
+    const words = current.split(/\s+/);
+    while (words.length > 4 && countSyllables(words.join(" ")) > targetSyllables + 1) {
+      // Remove penultimate or second word to preserve the rhyme anchor at the end
+      words.splice(1, 1);
+    }
+    current = words.join(" ");
   }
 
   return current;
@@ -159,6 +170,7 @@ export function generateOfflineRagLyrics(
 
   // Pool of candidate lines
   const pool = Array.from(new Set([...bank, ...memoryBars]));
+  const usedLines = new Set<string>();
 
   const sections: { type: string; lines: string[] }[] = [];
   let curSection = "";
@@ -174,12 +186,12 @@ export function generateOfflineRagLyrics(
     }
     if (!curSection) curSection = sectionName;
 
-    // Pick candidate from pool that best matches target syllables & end-rhyme scheme
-    let bestLine = pool[idx % pool.length] || "Locked in the pocket riding the beat";
-    let bestDiff = Math.abs(countSyllables(bestLine) - bar.syllables);
+    // Pick candidate from pool that best matches target syllables and hasn't been used
+    let bestLine = "";
+    let bestDiff = Number.POSITIVE_INFINITY;
 
-    // Search pool for closer syllable match
     for (const cand of pool) {
+      if (usedLines.has(cand)) continue;
       const diff = Math.abs(countSyllables(cand) - bar.syllables);
       if (diff < bestDiff) {
         bestDiff = diff;
@@ -188,9 +200,20 @@ export function generateOfflineRagLyrics(
       }
     }
 
-    // Rhyme alignment: if previous line in section exists, try matching end rhyme
-    if (curLines.length > 0) {
-      const prevLine = curLines[curLines.length - 1];
+    // Fallback if pool exhausted
+    if (!bestLine) {
+      bestLine = pool[idx % pool.length] || "Locked in the pocket riding the beat";
+    }
+    usedLines.add(bestLine);
+
+    // Stanza Rhyme Scheme Alignment:
+    // In standard 4-bar stanzas: lines (0,1) form pair A, lines (2,3) form pair B (AABB)
+    const stanzaPos = curLines.length % 4;
+    const isRhymeTarget = stanzaPos === 1 || stanzaPos === 3;
+    const targetIdx = stanzaPos === 1 ? curLines.length - 1 : curLines.length - 1;
+
+    if (isRhymeTarget && targetIdx >= 0 && curLines[targetIdx]) {
+      const prevLine = curLines[targetIdx];
       const lang = region?.includes("hinglish") ? "hinglish" : region?.includes("kanglish") ? "kannada" : "auto";
       const matches = findRhymesWithPos(prevLine, lang);
 
@@ -198,12 +221,12 @@ export function generateOfflineRagLyrics(
         const topMatch = matches[0];
         // Adapt end of line to include rhyming dictionary word with POS alignment
         if (!bestLine.toLowerCase().includes(topMatch.word)) {
-          bestLine = `${bestLine.replace(/\s+\w+$/, "")} ${topMatch.word}`;
+          bestLine = `${bestLine.replace(/\s+\S+$/, "")} ${topMatch.word}`;
         }
       }
     }
 
-    // Adjust line to target cadence
+    // Adjust line to target cadence (±1 syllable)
     const adjusted = matchCadenceLength(bestLine, bar.syllables, region, brief?.customSlang);
     curLines.push(adjusted);
   });

@@ -26,6 +26,17 @@ export function FlowMetronomeBar({
 
   // Wheel scroll to adjust BPM
   useEffect(() => {
+    const handleCommand = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.action === "toggle-metronome") {
+        setIsPlaying((p) => !p);
+      }
+    };
+    window.addEventListener("vibevox:command", handleCommand);
+    return () => window.removeEventListener("vibevox:command", handleCommand);
+  }, []);
+
+  useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
 

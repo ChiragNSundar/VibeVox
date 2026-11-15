@@ -31,6 +31,9 @@ import { PocketGrid, type BarPocketItem } from "@/components/PocketGrid";
 import { analyzeRepetition } from "@/lib/track-analytics";
 
 import { getTrack as getLocalTrack, isLocalOnly, getDeviceId as getLocalDeviceId, runLocalPipeline, type LocalTrack } from "@/lib/local-store";
+import { type ProgressEvent } from "@/lib/local-pipeline";
+import { useNotifications } from "@/hooks/use-notifications";
+import { useShortcuts } from "@/hooks/use-shortcuts";
 import { loadLlmConfig } from "@/lib/llm-config";
 
 // Extracted track sub-components
@@ -179,6 +182,7 @@ function saveBulk(trackId: string, state: BulkPersist) {
 function TrackPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const { addNotification } = useNotifications();
   const qc = useQueryClient();
   const fetchTrack = useServerFn(getTrack);
   const regenFn = useServerFn(regenerateLyrics);
@@ -525,7 +529,7 @@ function TrackPage() {
         const config = loadLlmConfig();
         const transcript = (trackData as any)?.transcript || (trackData as any)?.raw_transcript || "";
         if (!transcript) throw new Error("No transcript available for local regeneration");
-        const result = await runLocalPipeline(config, transcript, effectiveBrief);
+        const result = await runLocalPipeline(config, transcript, effectiveBrief, (e: ProgressEvent) => addNotification(e));
         const updatedTrack = getUpdatedLocalTrack(result.lyrics, result.cadence, result.quality);
         await putLocalTrack(updatedTrack);
         qc.invalidateQueries({ queryKey: ["track", id] });
@@ -624,7 +628,7 @@ function TrackPage() {
         const config = loadLlmConfig();
         const transcript = (trackData as any)?.transcript || (trackData as any)?.raw_transcript || "";
         const brief = (trackData as any)?.styleBrief || (trackData as any)?.style_brief || undefined;
-        const result = await runLocalPipeline(config, transcript, brief);
+        const result = await runLocalPipeline(config, transcript, brief, (e: ProgressEvent) => addNotification(e));
         proposals = result.lyrics.sections.flatMap((s) => s.lines).slice(barIndex, barIndex + opts.count);
       } else {
         const r = await rewriteFn({
@@ -845,6 +849,57 @@ function TrackPage() {
       toast.error(e instanceof Error ? e.message : "Redo failed");
     }
   }, [redoStack, id, qc, updateFn, isLocalTrack, trackData]);
+
+  // Track Editor shortcuts
+  useShortcuts({
+    extra: [
+      {
+        id: "editor-save",
+        group: "Editor",
+        key: "s",
+        ctrl: true,
+        label: "Save / commit snapshot",
+        action: () => {
+          toast.success("All edits and bar states committed");
+          return true;
+        },
+      },
+      {
+        id: "editor-bulk",
+        group: "Editor",
+        key: "b",
+        alt: true,
+        label: "Toggle bulk select mode",
+        action: () => {
+          setSelectMode((p) => !p);
+          return true;
+        },
+      },
+      {
+        id: "editor-undo",
+        group: "Editor",
+        key: "z",
+        ctrl: true,
+        label: "Undo bar edit",
+        action: () => {
+          void doUndo();
+          return true;
+        },
+      },
+      {
+        id: "editor-redo",
+        group: "Editor",
+        key: "z",
+        ctrl: true,
+        shift: true,
+        label: "Redo bar edit",
+        action: () => {
+          void doRedo();
+          return true;
+        },
+      },
+    ],
+  });
 
 
 

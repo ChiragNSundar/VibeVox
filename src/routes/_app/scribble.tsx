@@ -54,6 +54,8 @@ import { countSyllables } from "@/lib/phonetics";
 import { endRhymeKey } from "@/lib/lyrics-analysis";
 import { putTrack, putBars, type LocalTrack, type LocalBar } from "@/lib/local-store";
 import { getDeviceId } from "@/lib/device-id";
+import { useNotifications } from "@/hooks/use-notifications";
+import { useShortcuts } from "@/hooks/use-shortcuts";
 
 const DRAFT_KEY = "vibevox:scribble-draft";
 
@@ -137,6 +139,7 @@ export const Route = createFileRoute("/_app/scribble")({
 
 function ScribblePage() {
   const navigate = useNavigate();
+  const { addNotification } = useNotifications();
   const [isPending, startTransition] = useTransition();
   const [scribbleText, setScribbleText] = useState("");
   const [rhymeVision, setRhymeVision] = useState<RhymeVisionMode>("standard");
@@ -218,8 +221,10 @@ function ScribblePage() {
 
     startTransition(async () => {
       try {
+        addNotification({ stage: "cadence", message: `Synthesizing scribble in ${mode ?? "full-song"} mode…` });
         const res = await makeSenseOfScribble(scribbleText, mode ?? "full-song");
         setResult(res);
+        addNotification({ stage: "done", message: `Scribble synthesized: ${res.analysis.mood} · ${res.analysis.vibe}` });
         toast.success("Synthesized scribbles!", {
           description: `Detected: ${res.analysis.mood} · ${res.analysis.vibe}`,
         });
@@ -275,15 +280,19 @@ function ScribblePage() {
       return;
     }
     setGhostwriteLoading(true);
+    addNotification({ stage: "write", message: "Ghostwriting candidate follow-up bars…" });
     try {
       const bars = await generateGhostwriteNextBars(scribbleText, { count: 2 });
       if (bars.length > 0) {
         setGhostwriteOptions(bars);
+        addNotification({ stage: "done", message: `Generated ${bars.length} candidate follow-up bars` });
         toast.success("Generated candidate follow-up bars!");
       } else {
+        addNotification({ stage: "error", message: "Could not generate follow-up bars" });
         toast.error("Could not generate follow-up bars. Try again.");
       }
     } catch (err) {
+      addNotification({ stage: "error", message: "Ghostwriting failed" });
       toast.error("Ghostwriting failed. Check connection to local AI model.");
     } finally {
       setGhostwriteLoading(false);
@@ -321,6 +330,46 @@ function ScribblePage() {
     });
     toast.success("Opening decorative lyric sheet print preview…");
   }
+
+  // Page-specific shortcuts for VibeLyrics Studio
+  useShortcuts({
+    extra: [
+      {
+        id: "scribble-ghostwrite",
+        group: "Studio",
+        key: "Enter",
+        ctrl: true,
+        label: "AI Ghostwrite next bar",
+        action: () => {
+          handleGhostwrite();
+          return true;
+        },
+      },
+      {
+        id: "scribble-metronome",
+        group: "Studio",
+        key: "m",
+        alt: true,
+        label: "Toggle metronome",
+        action: () => {
+          window.dispatchEvent(new CustomEvent("vibevox:command", { detail: { action: "toggle-metronome" } }));
+          return true;
+        },
+      },
+      {
+        id: "scribble-export-pdf",
+        group: "Studio",
+        key: "e",
+        ctrl: true,
+        shift: true,
+        label: "Export aesthetic PDF",
+        action: () => {
+          handleExportDecorativePdf();
+          return true;
+        },
+      },
+    ],
+  });
 
   function handleExportColoredWord() {
     if (!scribbleText.trim()) {

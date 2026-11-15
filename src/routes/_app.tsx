@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Mic, Library as LibraryIcon, Plus, Settings as SettingsIcon,
-  Cpu, Fingerprint as FingerprintIcon, Radio, Menu, X, Brain as BrainIcon, PenLine as ScribbleIcon, Sparkles, BookOpen, BarChart3,
+  Cpu, Fingerprint as FingerprintIcon, Radio, Menu, X, Brain as BrainIcon, PenLine as ScribbleIcon, Sparkles, BookOpen, BarChart3, Search,
 } from "lucide-react";
 import { LocalStatusPill } from "@/components/LocalStatusPill";
 import { KeyboardShortcutsOverlay } from "@/components/KeyboardShortcutsOverlay";
+import { CommandPalette } from "@/components/CommandPalette";
 import { useShortcuts } from "@/hooks/use-shortcuts";
 import { NotificationProvider } from "@/hooks/use-notifications";
 import { NotificationCenter } from "@/components/NotificationCenter";
@@ -32,10 +33,12 @@ const ONBOARDING_KEY = "voxscript:onboarding-complete";
 function AppShell() {
   const navigate = useNavigate();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useShortcuts({
     onToggleOverlay: () => setShortcutsOpen((p) => !p),
+    onToggleCommandPalette: () => setCommandPaletteOpen((p) => !p),
   });
 
   const routerState = useRouterState();
@@ -84,6 +87,28 @@ function AppShell() {
                   </Link>
                 );
               })}
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-2 px-2.5 text-xs text-muted-foreground hover:text-foreground hidden xl:flex"
+                onClick={() => setCommandPaletteOpen(true)}
+                title="Search commands and tracks (Ctrl+K)"
+              >
+                <Search className="h-3.5 w-3.5" />
+                <span>Search…</span>
+                <kbd className="pointer-events-none select-none rounded border border-border/60 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                  ⌘K
+                </kbd>
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground xl:hidden"
+                onClick={() => setCommandPaletteOpen(true)}
+                title="Search commands and tracks"
+              >
+                <Search className="h-4 w-4" />
+              </Button>
               <NotificationCenter />
               <Link to="/new">
                 <Button size="sm">
@@ -96,6 +121,15 @@ function AppShell() {
             {/* Mobile / Tablet hamburger */}
             <div className="flex lg:hidden items-center gap-2">
               <LocalStatusPill />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground"
+                onClick={() => setCommandPaletteOpen(true)}
+                title="Search commands and tracks"
+              >
+                <Search className="h-4 w-4" />
+              </Button>
               <NotificationCenter />
               <Link to="/new">
                 <Button size="sm" className="h-8 px-2.5">
@@ -153,6 +187,12 @@ function AppShell() {
         <KeyboardShortcutsOverlay
           open={shortcutsOpen}
           onOpenChange={setShortcutsOpen}
+        />
+
+        {/* Global Command Palette */}
+        <CommandPalette
+          open={commandPaletteOpen}
+          onOpenChange={setCommandPaletteOpen}
         />
       </div>
     </NotificationProvider>

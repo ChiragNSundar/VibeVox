@@ -24,6 +24,7 @@ import { addToStyleMemory, sampleStyleExamples, styleMemoryStats, loadBurnedPhra
 import { recallStyleExamples, buildRecallQuery } from "@/lib/style-recall";
 import { runLocalPipeline, type LocalLyrics, type ProgressEvent, type LocalPipelineResult } from "@/lib/local-pipeline";
 import { putTrack, putBars, putBlob, isLocalOnly } from "@/lib/local-store";
+import { useNotifications } from "@/hooks/use-notifications";
 
 export const Route = createFileRoute("/_app/new")({
   head: () => ({ meta: [{ title: "New track · VibeVox" }] }),
@@ -92,6 +93,7 @@ function encodeWav(chunks: Float32Array[], sampleRate: number): Blob {
 function NewTrack() {
   const navigate = useNavigate();
   const create = useServerFn(createTrack);
+  const { addNotification } = useNotifications();
   const [busy, setBusy] = useState<null | "uploading" | "transcribing" | "writing" | "local">(null);
   const [recording, setRecording] = useState(false);
   const [brief, setBrief] = useState<StyleBrief>(DEFAULT_BRIEF);
@@ -142,7 +144,7 @@ function NewTrack() {
         if (!transcript.trim()) throw new Error("Local Whisper returned empty transcript");
         setLocalTranscript(transcript);
         setBusy("local");
-        const result = await runLocalPipeline(config, transcript, brief, (e: ProgressEvent) => setLocalProgress(e.message));
+        const result = await runLocalPipeline(config, transcript, brief, (e: ProgressEvent) => { setLocalProgress(e.message); addNotification(e); });
         const score = result.quality.drakeScore ?? 0;
         const bars = result.lyrics.sections.flatMap((s) => s.lines);
         addToStyleMemory({ title: result.lyrics.title, drakeScore: score, vibe: result.cadence.detectedVibe, bars });
@@ -181,7 +183,7 @@ function NewTrack() {
         if (!transcript.trim()) throw new Error("Transcription returned empty result");
         setLocalTranscript(transcript);
         setBusy("local");
-        const result = await runLocalPipeline(config, transcript, brief, (e: ProgressEvent) => setLocalProgress(e.message));
+        const result = await runLocalPipeline(config, transcript, brief, (e: ProgressEvent) => { setLocalProgress(e.message); addNotification(e); });
         const score = result.quality.drakeScore ?? 0;
         const bars = result.lyrics.sections.flatMap((s) => s.lines);
         addToStyleMemory({ title: result.lyrics.title, drakeScore: score, vibe: result.cadence.detectedVibe, bars });
@@ -248,7 +250,7 @@ function NewTrack() {
   async function saveLocalTrack(audioBlob: Blob, result: LocalPipelineResult, transcript: string) {
     const trackId = crypto.randomUUID();
     const now = Date.now();
-    const deviceId = getLocalDeviceId();
+    const deviceId = getDeviceId();
     const audioKey = await putBlob(`${trackId}/main.wav`, audioBlob);
     const bars = result.lyrics.sections.flatMap((s, si) => s.lines.map((line, li) => ({
       id: `${trackId}:${si * 1000 + li}`,
@@ -342,6 +344,7 @@ function NewTrack() {
       const config = loadLlmConfig();
       const result = await runLocalPipeline(config, localTranscript, brief, (e: ProgressEvent) => {
         setLocalProgress(e.message);
+        addNotification(e);
       });
       const score = result.quality.drakeScore ?? 0;
       const bars = result.lyrics.sections.flatMap((s) => s.lines);

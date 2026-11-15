@@ -24,22 +24,36 @@ export interface ShortcutDef {
 
 /** All registered shortcuts. Exported so the overlay can read them. */
 export const SHORTCUTS: Omit<ShortcutDef, "action">[] = [
+  { id: "command-palette",group: "Global",  key: "k",      ctrl: true, label: "Command palette" },
   { id: "new-track",     group: "Global",  key: "n",      ctrl: true, label: "New track" },
   { id: "go-library",    group: "Global",  key: "l",      ctrl: true, shift: true, label: "Go to Library" },
   { id: "go-live",       group: "Global",  key: "l",      alt: true, label: "Go to Live studio" },
+  { id: "go-scribble",   group: "Global",  key: "s",      alt: true, label: "Go to VibeLyrics" },
+  { id: "go-journal",    group: "Global",  key: "j",      alt: true, label: "Go to Journal" },
   { id: "go-references", group: "Global",  key: "r",      alt: true, label: "Go to References" },
-  { id: "go-connect",    group: "Global",  key: "k",      alt: true, label: "Go to Connect AI" },
+  { id: "go-connect",    group: "Global",  key: "c",      alt: true, label: "Go to Connect AI" },
   { id: "go-settings",   group: "Global",  key: ",",      ctrl: true, label: "Go to Settings" },
   { id: "show-shortcuts",group: "Global",  key: "?",      label: "Show keyboard shortcuts" },
   { id: "search-focus",  group: "Global",  key: "/",      label: "Focus search bar" },
+  // Studio (VibeLyrics / Scribble)
+  { id: "scribble-ghostwrite", group: "Studio", key: "Enter", ctrl: true, label: "AI Ghostwrite next bar" },
+  { id: "scribble-metronome",  group: "Studio", key: "m",     alt: true,  label: "Toggle metronome" },
+  { id: "scribble-export-pdf", group: "Studio", key: "e",     ctrl: true, shift: true, label: "Export aesthetic PDF" },
+  // Live Studio
+  { id: "live-record",    group: "Live",   key: "Space", alt: true,  label: "Toggle punch-in recording" },
+  // Editor
+  { id: "editor-save",    group: "Editor", key: "s",     ctrl: true, label: "Save / commit snapshot" },
+  { id: "editor-bulk",    group: "Editor", key: "b",     alt: true,  label: "Toggle bulk rewrite bar" },
 ];
 
 /**
  * Hook: registers global keyboard shortcuts.
  * Provide `onToggleOverlay` to control the shortcuts overlay modal.
+ * Provide `onToggleCommandPalette` to control the Command Palette modal.
  */
 export function useShortcuts(opts: {
   onToggleOverlay?: () => void;
+  onToggleCommandPalette?: () => void;
   /** Custom shortcuts to add on top of the defaults (e.g. page-specific) */
   extra?: ShortcutDef[];
 } = {}) {
@@ -47,25 +61,34 @@ export function useShortcuts(opts: {
 
   const handler = useCallback(
     (e: KeyboardEvent) => {
-      // Ignore when user is typing in an input / textarea / contenteditable
       const tag = (e.target as HTMLElement)?.tagName;
       const isEditing =
         tag === "INPUT" || tag === "TEXTAREA" || (e.target as HTMLElement)?.isContentEditable;
-
-      // Special: "?" always works (shift+/)
-      if (e.key === "?" && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        e.preventDefault();
-        opts.onToggleOverlay?.();
-        return;
-      }
-
-      // Skip if editing (except Escape)
-      if (isEditing && e.key !== "Escape") return;
 
       const ctrl = e.ctrlKey || e.metaKey;
       const shift = e.shiftKey;
       const alt = e.altKey;
       const key = e.key.toLowerCase();
+
+      // Special: "?" always works (shift+/)
+      if (e.key === "?" && !ctrl && !alt && !shift) {
+        if (!isEditing) {
+          e.preventDefault();
+          opts.onToggleOverlay?.();
+          return;
+        }
+      }
+
+      // Special: Ctrl+K / Cmd+K always toggles Command Palette
+      if (ctrl && !shift && !alt && key === "k") {
+        e.preventDefault();
+        opts.onToggleCommandPalette?.();
+        return;
+      }
+
+      // Allow Ctrl+Enter and Ctrl+S through even when editing in a textarea
+      const isAllowedWhileEditing = (key === "enter" && ctrl) || (key === "s" && ctrl);
+      if (isEditing && e.key !== "Escape" && !isAllowedWhileEditing) return;
 
       // Built-in global shortcuts
       if (ctrl && !shift && !alt && key === "n") {
@@ -83,12 +106,22 @@ export function useShortcuts(opts: {
         navigate({ to: "/live" });
         return;
       }
+      if (alt && !ctrl && !shift && key === "s") {
+        e.preventDefault();
+        navigate({ to: "/scribble" });
+        return;
+      }
+      if (alt && !ctrl && !shift && key === "j") {
+        e.preventDefault();
+        navigate({ to: "/journal" });
+        return;
+      }
       if (alt && !ctrl && !shift && key === "r") {
         e.preventDefault();
         navigate({ to: "/references" });
         return;
       }
-      if (alt && !ctrl && !shift && key === "k") {
+      if (alt && !ctrl && !shift && (key === "c" || key === "k")) {
         e.preventDefault();
         navigate({ to: "/connect" });
         return;

@@ -55,7 +55,10 @@ export function NotificationCenter() {
               notifications.map((item) => (
                 <div key={item.id} className="p-3 rounded-lg border border-border bg-muted/20 space-y-1 text-xs">
                   <div className="flex items-center justify-between">
-                    <Badge variant={item.stage === "done" ? "default" : "outline"} className="text-[10px] uppercase">
+                    <Badge
+                      variant={item.stage === "done" ? "default" : item.stage === "error" ? "destructive" : "outline"}
+                      className="text-[10px] uppercase"
+                    >
                       {item.stage}
                     </Badge>
                     <span className="text-muted-foreground text-[10px]">

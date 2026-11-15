@@ -110,41 +110,57 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
-function tx<T>(name: Store, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => Promise<T> | T): Promise<T> {
-  return openDb().then((db) => {
-    try {
-      return new Promise<T>((resolve, reject) => {
-        const t = db.transaction(name, mode);
-        t.onerror = () => reject(t.error);
-        t.onabort = () => reject(t.error);
-        const store = t.objectStore(name);
-        Promise.resolve(fn(store)).then(
-          (v) => resolve(v),
-          (e) => {
-            try { t.abort(); } catch { /* ignore */ }
-            reject(e);
-          },
-        );
-      });
-    } catch {
-      dbPromise = null;
-      return openDb().then((db2) =>
-        new Promise<T>((resolve, reject) => {
-          const t = db2.transaction(name, mode);
-          t.onerror = () => reject(t.error);
-          t.onabort = () => reject(t.error);
-          const store = t.objectStore(name);
-          Promise.resolve(fn(store)).then(
-            (v) => resolve(v),
-            (e) => {
-              try { t.abort(); } catch { /* ignore */ }
-              reject(e);
-            },
-          );
-        }),
-      );
-    }
+/**
+ * Transient IDB errors that warrant an automatic retry:
+ * - InvalidStateError: db handle closed mid-flight (private browsing GC, tab backgrounding)
+ * - AbortError: transaction aborted due to storage pressure or contention
+ * - QuotaExceededError: storage full — retry after a brief pause lets the browser free space
+ * - UnknownError: catch-all for intermittent driver-level failures
+ */
+const RETRIABLE_ERRORS = new Set(["InvalidStateError", "AbortError", "QuotaExceededError", "UnknownError"]);
+const MAX_TX_RETRIES = 3;
+const TX_RETRY_DELAY_MS = 150;
+
+function isRetriableError(err: unknown): boolean {
+  if (!err) return false;
+  const name = (err as DOMException)?.name;
+  if (name && RETRIABLE_ERRORS.has(name)) return true;
+  // Stale db handle — the connection was closed underneath us
+  const msg = String((err as Error)?.message || err);
+  return msg.includes("connection is closing") || msg.includes("object store was not found");
+}
+
+function execTx<T>(db: IDBDatabase, name: Store, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => Promise<T> | T): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = db.transaction(name, mode);
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error);
+    const store = t.objectStore(name);
+    Promise.resolve(fn(store)).then(
+      (v) => resolve(v),
+      (e) => {
+        try { t.abort(); } catch { /* ignore */ }
+        reject(e);
+      },
+    );
   });
+}
+
+async function tx<T>(name: Store, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => Promise<T> | T): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= MAX_TX_RETRIES; attempt++) {
+    try {
+      const db = await openDb();
+      return await execTx(db, name, mode, fn);
+    } catch (err) {
+      lastError = err;
+      if (!isRetriableError(err) || attempt >= MAX_TX_RETRIES) break;
+      // Invalidate the cached db handle so the next openDb() reconnects
+      dbPromise = null;
+      await new Promise((r) => setTimeout(r, TX_RETRY_DELAY_MS * (attempt + 1)));
+    }
+  }
+  throw lastError;
 }
 
 function req<T>(r: IDBRequest<T>): Promise<T> {

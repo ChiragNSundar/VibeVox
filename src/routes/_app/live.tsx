@@ -35,7 +35,9 @@ import { AudioWaveform } from "@/components/AudioWaveform";
 import { MetronomeRing } from "@/components/MetronomeRing";
 import { isLocalOnly, putTrack, putBars, putBlob, loadLlmConfig } from "@/lib/local-store";
 import { transcribeLocal } from "@/lib/local-transcribe";
-import { runLocalPipeline } from "@/lib/local-pipeline";
+import { runLocalPipeline, type ProgressEvent } from "@/lib/local-pipeline";
+import { useNotifications } from "@/hooks/use-notifications";
+import { useShortcuts } from "@/hooks/use-shortcuts";
 
 
 export const Route = createFileRoute("/_app/live")({
@@ -56,6 +58,7 @@ const BRIEF_KEY = "vibevox:style-brief";
 
 function LivePage() {
   const navigate = useNavigate();
+  const { addNotification } = useNotifications();
   const transcribeFn = useServerFn(transcribeBar);
   const generateFn = useServerFn(generateLiveBar);
   const commitFn = useServerFn(commitLiveTake);
@@ -242,6 +245,24 @@ function LivePage() {
     setRunning(false);
   }
 
+  // Live Studio shortcuts
+  useShortcuts({
+    extra: [
+      {
+        id: "live-record",
+        group: "Live",
+        key: " ",
+        alt: true,
+        label: "Toggle punch-in recording",
+        action: () => {
+          if (running) void stop();
+          else void start();
+          return true;
+        },
+      },
+    ],
+  });
+
   async function commit() {
     if (running) await stop();
     const finalized = barsRef.current.filter((b) => b.status === "done" && b.line);
@@ -283,7 +304,7 @@ function LivePage() {
         // Run a full local pipeline to generate cadence and quality
         const config = loadLlmConfig();
         const transcript = allDone.map(b => b.transcript).join(" ");
-        const result = await runLocalPipeline(config, transcript, brief);
+        const result = await runLocalPipeline(config, transcript, brief, (e: ProgressEvent) => addNotification(e));
         
         await putTrack({
           id: trackId,

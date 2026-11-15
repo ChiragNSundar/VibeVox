@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -175,49 +176,63 @@ function BrainPage() {
       </div>
 
       {/* Stats Ribbon */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="p-3.5 bg-card/60 backdrop-blur-sm border-border/70 flex items-center gap-3">
-          <div className="p-2 rounded-md bg-blue-500/10 text-blue-400">
-            <FolderOpen className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="text-xs text-muted-foreground">Brain Files</div>
-            <div className="text-lg font-semibold font-mono">{brainState.stats.totalFiles}</div>
-          </div>
-        </Card>
-
-        <Card className="p-3.5 bg-card/60 backdrop-blur-sm border-border/70 flex items-center gap-3">
-          <div className="p-2 rounded-md bg-amber-500/10 text-amber-400">
-            <Layers className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="text-xs text-muted-foreground">Indexed Chunks</div>
-            <div className="text-lg font-semibold font-mono">{brainState.stats.totalChunks}</div>
-          </div>
-        </Card>
-
-        <Card className="p-3.5 bg-card/60 backdrop-blur-sm border-border/70 flex items-center gap-3">
-          <div className="p-2 rounded-md bg-emerald-500/10 text-emerald-400">
-            <Database className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="text-xs text-muted-foreground">Vector Vectors</div>
-            <div className="text-lg font-semibold font-mono">{brainState.stats.embeddedChunks}</div>
-          </div>
-        </Card>
-
-        <Card className="p-3.5 bg-card/60 backdrop-blur-sm border-border/70 flex items-center gap-3">
-          <div className="p-2 rounded-md bg-purple-500/10 text-purple-400">
-            <Sparkles className="h-4 w-4" />
-          </div>
-          <div>
-            <div className="text-xs text-muted-foreground">Active Personas</div>
-            <div className="text-lg font-semibold font-mono">
-              {brainState.personas.filter((p) => p.active).length}/{brainState.personas.length}
+      {brainState.stats.totalFiles === 0 && isPending ? (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 animate-pulse" aria-busy="true">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Card key={i} className="p-3.5 flex items-center gap-3">
+              <Skeleton className="h-8 w-8 rounded-md" />
+              <div className="space-y-1.5 flex-1">
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-5 w-10" />
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Card className="p-3.5 bg-card/60 backdrop-blur-sm border-border/70 flex items-center gap-3">
+            <div className="p-2 rounded-md bg-blue-500/10 text-blue-400">
+              <FolderOpen className="h-4 w-4" />
             </div>
-          </div>
-        </Card>
-      </div>
+            <div>
+              <div className="text-xs text-muted-foreground">Brain Files</div>
+              <div className="text-lg font-semibold font-mono">{brainState.stats.totalFiles}</div>
+            </div>
+          </Card>
+
+          <Card className="p-3.5 bg-card/60 backdrop-blur-sm border-border/70 flex items-center gap-3">
+            <div className="p-2 rounded-md bg-amber-500/10 text-amber-400">
+              <Layers className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">Indexed Chunks</div>
+              <div className="text-lg font-semibold font-mono">{brainState.stats.totalChunks}</div>
+            </div>
+          </Card>
+
+          <Card className="p-3.5 bg-card/60 backdrop-blur-sm border-border/70 flex items-center gap-3">
+            <div className="p-2 rounded-md bg-emerald-500/10 text-emerald-400">
+              <Database className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">Vector Vectors</div>
+              <div className="text-lg font-semibold font-mono">{brainState.stats.embeddedChunks}</div>
+            </div>
+          </Card>
+
+          <Card className="p-3.5 bg-card/60 backdrop-blur-sm border-border/70 flex items-center gap-3">
+            <div className="p-2 rounded-md bg-purple-500/10 text-purple-400">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">Active Personas</div>
+              <div className="text-lg font-semibold font-mono">
+                {brainState.personas.filter((p) => p.active).length}/{brainState.personas.length}
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
 
       {/* Main Tabs Hub */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
