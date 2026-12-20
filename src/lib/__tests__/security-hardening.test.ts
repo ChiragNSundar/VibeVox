@@ -23,6 +23,7 @@ describe("Security hardening", () => {
         "http://0.0.0.0:8080",
         "http://[::1]:8080",
         "http://[::ffff:127.0.0.1]:8080",
+        "http://[::ffff:169.254.169.254]/latest/meta-data/",
         "http://metadata.google.internal/computeMetadata/v1/",
         "http://printer.local/",
         "not-a-url",

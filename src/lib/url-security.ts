@@ -29,9 +29,17 @@ function isPrivateOrReservedIpv6(rawHost: string): boolean {
   if (!host.includes(":")) return false;
   if (host === "::" || host === "::1") return true;
   if (host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")) return true;
-  // IPv4-mapped IPv6 addresses like ::ffff:127.0.0.1
-  const mapped = host.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-  if (mapped && isPrivateOrReservedIpv4(mapped[1])) return true;
+  // IPv4-mapped IPv6 addresses in dotted-quad form (::ffff:127.0.0.1)
+  const mappedDotted = host.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+  if (mappedDotted && isPrivateOrReservedIpv4(mappedDotted[1])) return true;
+  // IPv4-mapped IPv6 addresses normalized to hex by WHATWG URL (::ffff:7f00:1)
+  const mappedHex = host.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+  if (mappedHex) {
+    const hi = parseInt(mappedHex[1], 16);
+    const lo = parseInt(mappedHex[2], 16);
+    const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+    if (isPrivateOrReservedIpv4(ipv4)) return true;
+  }
   return false;
 }
 
