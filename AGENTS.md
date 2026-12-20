@@ -131,11 +131,11 @@ provider + endpoint + word, so second lookups are instant and offline-safe.
 - `electron-builder.yml` — produces Windows NSIS `VibeVox-Setup-<version>.exe` and `VibeVox-Portable-<version>.exe`.
 - `.github/workflows/release.yml` — publishes GitHub Releases automatically when pushing a `v*` tag.
 - `.github/workflows/security.yml` — runs Vitest and `npm audit --omit=dev --audit-level=high` on pushes/PRs to `main`.
-- `SECURITY.md` — full security model, HTTP headers (`src/server.ts`, `public/_headers`), and vulnerability disclosure.
+- `SECURITY.md` — full security model, HTTP headers (`src/server.ts`), and vulnerability disclosure.
 
 ## Architecture Landmarks
 
-- `src/routes/__root.tsx` — shell, app icons, PWA manifest, and head metadata (SSR-safe).
+- `src/routes/__root.tsx` — shell, app icons, and head metadata (SSR-safe).
 - `src/routes/_app/*` — app surface (studio, library, live, scribble, chat, journal, stats).
 - `src/server.ts` — SSR wrapper adding hardened HTTP security headers.
 - `src/lib/chat-store.ts` + `src/lib/chat-client.ts` — IndexedDB lyric chat threads, persistent Memory notes, and SSE streaming client.

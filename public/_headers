@@ -1,7 +1,0 @@
-/*
-  X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=(), microphone=(self)
-  Cross-Origin-Opener-Policy: same-origin-allow-popups
-  X-XSS-Protection: 0

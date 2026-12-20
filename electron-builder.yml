@@ -45,6 +45,8 @@ extraResources:
     to: web-output
     filter:
       - "**/*"
+      - "!public/screenshots/**"
+      - "!server/wrangler.json"
 
 asar: true
 compression: normal

@@ -19,7 +19,6 @@
 - **SSRF protection:** `src/lib/url-security.ts` enforces strict public HTTP(S) checks in `src/lib/harvest.functions.ts` (blocks loopback, RFC1918 private ranges, link-local / cloud metadata `169.254.169.254`, IPv6 ULA, `.local`/`.internal`, manually validates up to 3 redirects, `10s` timeout, `2 MB` cap). Local LLM relays in `src/lib/llm.functions.ts` require HTTP(S) loopback (`localhost`/`127.0.0.1`/`::1`) with `redirect: "manual"`, timeouts, and payload caps.
 - **XSS prevention:** `src/lib/rhyme-highlighter.ts` HTML-escapes all lyric tokens, `data-word`, `data-sound`, and `data-compound` attributes before rendering. `ScribbleResultView` renders plain text when highlights are absent, and `openPrintWindow` clears `w.opener = null`.
 - `src/server.ts` attaches hardened HTTP response headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`).
-- `public/_headers` applies equivalent headers for static/Cloudflare deployments.
 - `src/start.ts` enforces CSRF middleware on all `serverFn` RPC handlers.
 
 ## Reporting a Vulnerability

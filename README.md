@@ -153,7 +153,7 @@ VibeVox is hardened across both the desktop shell and web/SSR server — see **[
 - Per-tab navigation and OAuth popup allowlists, safe `http:`/`https:` external URL checks, and origin-scoped permission handlers (`electron/security.cjs`).
 - IPC sender frame validation (`shell.html` exact URL verification) and strict Content Security Policy.
 - Single-instance lock to prevent concurrent IndexedDB/OPFS writes.
-- Hardened HTTP response headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`) in `src/server.ts` and `public/_headers`.
+- Hardened HTTP response headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`) in `src/server.ts`.
 - Automated CI security & test workflow (`.github/workflows/security.yml`).
 
 ---
@@ -310,11 +310,9 @@ VibeVox
 │   ├── GRAPH_REPORT.md                 # Complete god nodes & community report
 │   └── update_graph.py                 # Fast AST rebuild script
 ├── public/
-│   ├── _headers                        # Security headers for static/Cloudflare hosting
 │   ├── data/                           # Dictionaries (KEED 2018 Kannada, Hinglish rap)
-│   ├── icon.svg / favicon.ico / *.png  # Web & PWA icons
-│   ├── manifest.webmanifest            # PWA web app manifest
-│   └── screenshots/                    # Studio tour image assets
+│   ├── icon.svg / favicon.ico          # App icons
+│   └── screenshots/                    # README studio tour image assets (excluded from installer)
 ├── scripts/
 │   ├── build-desktop-web.mjs           # Builds Nitro node-server for desktop packaging
 │   └── build_dictionary_datasets.py    # Dictionary dataset compiler
@@ -371,7 +369,7 @@ VibeVox
 │       │   ├── settings.tsx            # /settings — Audio calibration, OPFS & cache
 │       │   ├── live.tsx                # /live — Real-time punch-in studio
 │       │   └── track.$id.tsx           # /track/:id — Deep studio lyric editor & arsenal
-│       ├── index.tsx                   # / — Landing page
+│       ├── index.tsx                   # / — Redirects straight to /library (desktop-first)
 │       └── onboarding.tsx              # /onboarding — First-time setup wizard
 ├── AGENTS.md                           # Comprehensive agent & IDE guide
 ├── SECURITY.md                         # Security architecture & disclosure policy
