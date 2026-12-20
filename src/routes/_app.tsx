@@ -8,7 +8,7 @@ import {
 import { LocalStatusPill } from "@/components/LocalStatusPill";
 import { KeyboardShortcutsOverlay } from "@/components/KeyboardShortcutsOverlay";
 import { CommandPalette } from "@/components/CommandPalette";
-import { useShortcuts } from "@/hooks/use-shortcuts";
+import { useShortcuts, useIsMac } from "@/hooks/use-shortcuts";
 import { NotificationProvider } from "@/hooks/use-notifications";
 import { NotificationCenter } from "@/components/NotificationCenter";
 
@@ -35,6 +35,8 @@ function AppShell() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isMac = useIsMac();
+  const cmdKLabel = isMac ? "⌘K" : "Ctrl+K";
 
   useShortcuts({
     onToggleOverlay: () => setShortcutsOpen((p) => !p),
@@ -68,15 +70,16 @@ function AppShell() {
               <LocalStatusPill />
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
+                const isActive = currentPath.startsWith(item.to);
                 const isVibe = item.to === "/scribble";
                 return (
                   <Link key={item.to} to={item.to}>
                     <Button
-                      variant={currentPath.startsWith(item.to) ? "secondary" : "ghost"}
+                      variant={isActive ? "secondary" : "ghost"}
                       size="sm"
-                      className={`text-xs ${isVibe ? "font-semibold text-amber-300 hover:text-amber-200" : ""}`}
+                      className={`group text-xs ${isVibe ? (isActive ? "font-semibold text-amber-300 hover:text-amber-200" : "font-semibold text-amber-300") : ""}`}
                     >
-                      <Icon className={`h-3.5 w-3.5 mr-1.5 ${isVibe ? "text-amber-400" : ""}`} />
+                      <Icon className={`h-3.5 w-3.5 mr-1.5 ${isVibe ? (isActive ? "text-amber-400" : "text-amber-400 group-hover:text-accent-foreground") : ""}`} />
                       {item.label}
                       {"badge" in item && (
                         <span className="ml-1 text-[9px] font-mono px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
@@ -92,12 +95,12 @@ function AppShell() {
                 size="sm"
                 className="h-8 gap-2 px-2.5 text-xs text-muted-foreground hover:text-foreground hidden xl:flex"
                 onClick={() => setCommandPaletteOpen(true)}
-                title="Search commands and tracks (Ctrl+K)"
+                title={`Search commands and tracks (${cmdKLabel})`}
               >
                 <Search className="h-3.5 w-3.5" />
                 <span>Search…</span>
                 <kbd className="pointer-events-none select-none rounded border border-border/60 bg-muted/50 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                  ⌘K
+                  {cmdKLabel}
                 </kbd>
               </Button>
               <Button

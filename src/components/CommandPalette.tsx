@@ -1,8 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Command } from "cmdk";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { listTracks, type LocalTrack } from "@/lib/local-store";
+import { useIsMac } from "@/hooks/use-shortcuts";
 import {
   Library,
   Sparkles,
@@ -47,11 +48,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const navigate = useNavigate();
   const [tracks, setTracks] = useState<LocalTrack[]>([]);
 
-  // Detect platform for shortcut hint
-  const isMac = useMemo(() => {
-    if (typeof navigator === "undefined") return false;
-    return /mac|iphone|ipad/i.test(navigator.userAgent);
-  }, []);
+  // SSR-safe platform detection for shortcut hint
+  const isMac = useIsMac();
 
   // Load recent tracks from IndexedDB when palette opens
   useEffect(() => {
@@ -113,9 +111,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     onSelect={() =>
                       runCommand(() => navigate({ to: item.to }))
                     }
-                    className="flex items-center gap-3 rounded-md px-2 py-2 text-sm cursor-pointer select-none aria-selected:bg-accent aria-selected:text-accent-foreground transition-colors"
+                    className="group flex items-center gap-3 rounded-md px-2 py-2 text-sm cursor-pointer select-none aria-selected:bg-accent aria-selected:text-accent-foreground transition-colors"
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground group-aria-selected:text-accent-foreground transition-colors" />
                     <span className="flex-1">{item.label}</span>
                   </Command.Item>
                 );
@@ -143,9 +141,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                         );
                       })
                     }
-                    className="flex items-center gap-3 rounded-md px-2 py-2 text-sm cursor-pointer select-none aria-selected:bg-accent aria-selected:text-accent-foreground transition-colors"
+                    className="group flex items-center gap-3 rounded-md px-2 py-2 text-sm cursor-pointer select-none aria-selected:bg-accent aria-selected:text-accent-foreground transition-colors"
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground group-aria-selected:text-accent-foreground transition-colors" />
                     <span className="flex-1">{action.label}</span>
                   </Command.Item>
                 );
@@ -167,11 +165,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                         navigate({ to: "/track/$id", params: { id: track.id } }),
                       )
                     }
-                    className="flex items-center gap-3 rounded-md px-2 py-2 text-sm cursor-pointer select-none aria-selected:bg-accent aria-selected:text-accent-foreground transition-colors"
+                    className="group flex items-center gap-3 rounded-md px-2 py-2 text-sm cursor-pointer select-none aria-selected:bg-accent aria-selected:text-accent-foreground transition-colors"
                   >
-                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground group-aria-selected:text-accent-foreground transition-colors" />
                     <span className="flex-1 truncate">{track.title}</span>
-                    <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-muted/50 border border-border/40">
+                    <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-muted/50 border border-border/40 group-aria-selected:text-accent-foreground group-aria-selected:bg-accent-foreground/10 group-aria-selected:border-accent-foreground/20 transition-colors">
                       {track.status}
                     </span>
                   </Command.Item>

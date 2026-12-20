@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 
 /**
@@ -155,4 +155,16 @@ export function useShortcuts(opts: {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [handler]);
+}
+
+/**
+ * SSR-safe platform detection for shortcut modifier labels.
+ * Defaults to `false` during SSR/initial render, then updates inside `useEffect`.
+ */
+export function useIsMac(): boolean {
+  const [isMac, setIsMac] = useState(false);
+  useEffect(() => {
+    setIsMac(/mac|iphone|ipad/i.test(navigator.userAgent));
+  }, []);
+  return isMac;
 }

@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { SHORTCUTS } from "@/hooks/use-shortcuts";
+import { SHORTCUTS, useIsMac } from "@/hooks/use-shortcuts";
 import {
   Dialog,
   DialogContent,
@@ -18,9 +17,9 @@ function Kbd({ children }: { children: string }) {
   );
 }
 
-function formatKeys(s: (typeof SHORTCUTS)[number]) {
+function formatKeys(s: (typeof SHORTCUTS)[number], isMac: boolean) {
   const parts: string[] = [];
-  if (s.ctrl) parts.push("Ctrl");
+  if (s.ctrl) parts.push(isMac ? "⌘" : "Ctrl");
   if (s.alt) parts.push("Alt");
   if (s.shift) parts.push("Shift");
   // Prettify the key name
@@ -44,6 +43,7 @@ export function KeyboardShortcutsOverlay({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const isMac = useIsMac();
   const grouped = groups
     .map((g) => ({
       name: g,
@@ -71,7 +71,7 @@ export function KeyboardShortcutsOverlay({
               </h3>
               <div className="space-y-1.5">
                 {g.items.map((s) => {
-                  const keys = formatKeys(s);
+                  const keys = formatKeys(s, isMac);
                   return (
                     <div
                       key={s.id}
