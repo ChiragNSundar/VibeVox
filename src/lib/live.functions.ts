@@ -38,7 +38,7 @@ const TranscribeInput = z.object({
 });
 
 export const transcribeBar = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => TranscribeInput.parse(input))
+  .validator((input: unknown) => TranscribeInput.parse(input))
   .handler(async ({ data }): Promise<{ text: string }> => {
     const apiKey = process.env.AI_GATEWAY_KEY || process.env.API_KEY;
     if (!apiKey) throw new Error("Missing AI_GATEWAY_KEY or API_KEY");
@@ -62,7 +62,7 @@ const GenerateBarInput = z.object({
 });
 
 export const generateLiveBar = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => GenerateBarInput.parse(input))
+  .validator((input: unknown) => GenerateBarInput.parse(input))
   .handler(async ({ data }): Promise<{ line: string; syllables: number; endSound: string }> => {
     const apiKey = process.env.AI_GATEWAY_KEY || process.env.API_KEY;
     if (!apiKey) throw new Error("Missing AI_GATEWAY_KEY or API_KEY");
@@ -109,7 +109,7 @@ const CommitInput = z.object({
 });
 
 export const commitLiveTake = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => CommitInput.parse(input))
+  .validator((input: unknown) => CommitInput.parse(input))
   .handler(async ({ data }): Promise<{ id: string }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

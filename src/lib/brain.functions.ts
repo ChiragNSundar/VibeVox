@@ -32,13 +32,13 @@ export const scanBrainDirectory = createServerFn({ method: "GET" }).handler(
 );
 
 export const saveBrainFile = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => SaveFileInput.parse(input))
+  .validator((input: unknown) => SaveFileInput.parse(input))
   .handler(async ({ data }): Promise<{ success: boolean; relativePath: string }> => {
     return await saveBrainFileServer(data.category as BrainCategory, data.filename, data.content);
   });
 
 export const deleteBrainFile = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => DeleteFileInput.parse(input))
+  .validator((input: unknown) => DeleteFileInput.parse(input))
   .handler(async ({ data }): Promise<{ success: boolean }> => {
     const success = await deleteBrainFileServer(data.category as BrainCategory, data.filename);
     return { success };

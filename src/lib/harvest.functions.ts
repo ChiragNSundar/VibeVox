@@ -59,7 +59,7 @@ function extractBars(text: string): string[] {
 }
 
 export const harvestFromUrl = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Input.parse(d))
+  .validator((d: unknown) => Input.parse(d))
   .handler(async ({ data }) => {
     let res: Response;
     try {

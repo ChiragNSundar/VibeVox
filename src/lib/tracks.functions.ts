@@ -683,7 +683,7 @@ const CreateTrackInput = z.object({
 });
 
 export const createTrack = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => CreateTrackInput.parse(input))
+  .validator((input: unknown) => CreateTrackInput.parse(input))
   .handler(async ({ data }) => {
     const supabase = await getAdmin();
     const binary = Buffer.from(data.base64, "base64");
@@ -754,7 +754,7 @@ const RegenInput = z.object({
 });
 
 export const regenerateLyrics = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => RegenInput.parse(input))
+  .validator((input: unknown) => RegenInput.parse(input))
   .handler(async ({ data }) => {
     const supabase = await getAdmin();
     const { data: track, error } = await supabase
@@ -818,7 +818,7 @@ export const regenerateLyrics = createServerFn({ method: "POST" })
 
 
 export const listTracks = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ deviceId: DeviceId }).parse(input))
+  .validator((input: unknown) => z.object({ deviceId: DeviceId }).parse(input))
   .handler(async ({ data }) => {
     const supabase = await getAdmin();
     const { data: rows, error } = await supabase
@@ -831,7 +831,7 @@ export const listTracks = createServerFn({ method: "POST" })
   });
 
 export const getTrack = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ deviceId: DeviceId, id: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data }) => {
@@ -852,7 +852,7 @@ export const getTrack = createServerFn({ method: "POST" })
   });
 
 export const deleteTrack = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ deviceId: DeviceId, id: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data }) => {
@@ -880,7 +880,7 @@ const TrainInput = z.object({
 });
 
 export const trainRound = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => TrainInput.parse(input))
+  .validator((input: unknown) => TrainInput.parse(input))
   .handler(async ({ data }) => {
     const { lyrics, cadence, quality, notes } = await runPipeline(
       data.transcript,
@@ -908,7 +908,7 @@ const BarRewriteInput = z.object({
 });
 
 export const rewriteBar = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => BarRewriteInput.parse(input))
+  .validator((input: unknown) => BarRewriteInput.parse(input))
   .handler(async ({ data }) => {
     const supabase = await getAdmin();
     const { data: track, error } = await supabase
@@ -1007,7 +1007,7 @@ const UpdateBarInput = z.object({
 });
 
 export const updateBar = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => UpdateBarInput.parse(input))
+  .validator((input: unknown) => UpdateBarInput.parse(input))
   .handler(async ({ data }) => {
     const supabase = await getAdmin();
     const { data: track, error } = await supabase

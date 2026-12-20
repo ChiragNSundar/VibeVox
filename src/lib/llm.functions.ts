@@ -18,7 +18,7 @@ const PingInput = z.object({
 });
 
 export const proxyPingFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => PingInput.parse(d))
+  .validator((d: unknown) => PingInput.parse(d))
   .handler(async ({ data }) => {
     if (!isLocalhost(data.baseUrl)) {
       return { ok: false, message: "Local relay only proxies localhost / 127.0.0.1 backends." };
@@ -60,7 +60,7 @@ const ChatInput = z.object({
 });
 
 export const proxyChatFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => ChatInput.parse(d))
+  .validator((d: unknown) => ChatInput.parse(d))
   .handler(async ({ data }) => {
     if (!isLocalhost(data.baseUrl)) {
       throw new Error("Local relay only proxies localhost / 127.0.0.1 backends.");
@@ -92,7 +92,7 @@ const CatalogInput = z.object({
 });
 
 export const proxyCatalogFn = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => CatalogInput.parse(d))
+  .validator((d: unknown) => CatalogInput.parse(d))
   .handler(async ({ data }) => {
     if (!isLocalhost(data.baseUrl)) {
       return { models: [] };

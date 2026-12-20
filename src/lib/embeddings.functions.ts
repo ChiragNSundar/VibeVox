@@ -13,7 +13,7 @@ const Input = z.object({
 });
 
 export const embedTexts = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => Input.parse(input))
+  .validator((input: unknown) => Input.parse(input))
   .handler(async ({ data }): Promise<{ model: string; vectors: number[][] }> => {
     const apiKey = process.env.AI_GATEWAY_KEY || process.env.API_KEY;
     if (!apiKey) throw new Error("Missing AI_GATEWAY_KEY or API_KEY");
