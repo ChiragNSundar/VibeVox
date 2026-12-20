@@ -593,14 +593,14 @@ function ScribblePage() {
         <div>
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
             <div className="p-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-              <Sparkles className="h-6 w-6 text-amber-400" />
+              <Sparkles className="h-6 w-6 text-amber-400" aria-hidden="true" />
             </div>
-            <h1 className="text-2xl font-bold font-display tracking-tight text-foreground">VibeLyrics Studio</h1>
+            <h1 className="text-2xl font-bold font-display tracking-tight text-foreground text-balance">VibeLyrics Studio</h1>
             <Badge variant="outline" className="text-xs bg-amber-500/10 text-amber-400 border-amber-500/30 font-mono">
               Live Phonetics & Scribble
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl text-pretty">
             Freestyle your thoughts, fragmented bars, or slang. Watch 6-channel DHH phonetics, multisyllabic compound schemes,
             and cadence stress illuminate in the exact same place you write in real-time.
           </p>
@@ -613,10 +613,10 @@ function ScribblePage() {
           <button
             type="button"
             onClick={() => { setRhymeLookupWord(""); setRhymeLookupOpen(true); }}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground hover:text-foreground hover:border-primary/40 transition-all cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors duration-150 ease-out cursor-pointer shrink-0"
             title="Open Rhyme Studio"
           >
-            <Music className="h-3.5 w-3.5 text-primary" />
+            <Music className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             <span className="font-medium hidden sm:inline">Rhyme Studio</span>
             <span className="font-medium sm:hidden">Rhymes</span>
           </button>
@@ -624,20 +624,20 @@ function ScribblePage() {
           <button
             type="button"
             onClick={() => setJournalDrawerOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground hover:text-foreground hover:border-indigo-500/40 transition-all cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground hover:text-foreground hover:border-indigo-500/40 transition-colors duration-150 ease-out cursor-pointer shrink-0"
             title="Open Writer's Headspace & Quick Journal"
           >
-            <BookOpen className="h-3.5 w-3.5 text-indigo-400" />
+            <BookOpen className="h-3.5 w-3.5 text-indigo-400" aria-hidden="true" />
             <span className="font-medium hidden sm:inline">Headspace</span>
           </button>
 
           <button
             type="button"
             onClick={() => setArsenalOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground hover:text-foreground hover:border-amber-500/40 transition-all cursor-pointer shrink-0"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground hover:text-foreground hover:border-amber-500/40 transition-colors duration-150 ease-out cursor-pointer shrink-0"
             title="Open Studio Arsenal: Punchlines & Hooks"
           >
-            <Zap className="h-3.5 w-3.5 text-amber-400" />
+            <Zap className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
             <span className="font-medium hidden sm:inline">Arsenal</span>
           </button>
 
@@ -645,10 +645,10 @@ function ScribblePage() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground hover:text-foreground hover:border-emerald-500/50 transition-all cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground hover:text-foreground hover:border-emerald-500/50 transition-colors duration-150 ease-out cursor-pointer shrink-0"
                 title="Export lyrics with color scheme"
               >
-                <Download className="h-3.5 w-3.5 text-emerald-400" />
+                <Download className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                 <span className="font-medium hidden sm:inline">Export</span>
               </button>
             </DropdownMenuTrigger>
@@ -689,14 +689,15 @@ function ScribblePage() {
               <button
                 key={item.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => handleModeSelect(item.id as ScribbleMode)}
-                className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 ease-out cursor-pointer ${
                   active
                     ? "bg-primary text-primary-foreground shadow-sm font-semibold"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{item.label}</span>
               </button>
             );
@@ -725,8 +726,9 @@ function ScribblePage() {
       <div className="flex md:hidden items-center justify-between p-1 rounded-lg bg-card/80 border border-border/70 text-xs font-mono">
         <button
           type="button"
+          aria-pressed={mobileStudioTab === "both"}
           onClick={() => setMobileStudioTab("both")}
-          className={`flex-1 py-1 px-2 rounded text-center transition-all cursor-pointer ${
+          className={`flex-1 py-1 px-2 rounded text-center transition-colors duration-150 ease-out cursor-pointer ${
             mobileStudioTab === "both"
               ? "bg-primary text-primary-foreground font-semibold shadow-xs"
               : "text-muted-foreground hover:text-foreground"
@@ -736,8 +738,9 @@ function ScribblePage() {
         </button>
         <button
           type="button"
+          aria-pressed={mobileStudioTab === "notepad"}
           onClick={() => setMobileStudioTab("notepad")}
-          className={`flex-1 py-1 px-2 rounded text-center transition-all cursor-pointer ${
+          className={`flex-1 py-1 px-2 rounded text-center transition-colors duration-150 ease-out cursor-pointer ${
             mobileStudioTab === "notepad"
               ? "bg-primary text-primary-foreground font-semibold shadow-xs"
               : "text-muted-foreground hover:text-foreground"
@@ -747,8 +750,9 @@ function ScribblePage() {
         </button>
         <button
           type="button"
+          aria-pressed={mobileStudioTab === "phonetics"}
           onClick={() => setMobileStudioTab("phonetics")}
-          className={`flex-1 py-1 px-2 rounded text-center transition-all cursor-pointer ${
+          className={`flex-1 py-1 px-2 rounded text-center transition-colors duration-150 ease-out cursor-pointer ${
             mobileStudioTab === "phonetics"
               ? "bg-primary text-primary-foreground font-semibold shadow-xs"
               : "text-muted-foreground hover:text-foreground"
@@ -836,7 +840,7 @@ because i got quite cries"
                 {ghostwriteOptions.map((bar, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-2 p-2 rounded-md bg-background/80 border border-purple-500/20 hover:border-purple-400/50 transition-all text-xs font-mono group"
+                    className="flex items-center justify-between gap-2 p-2 rounded-md bg-background/80 border border-purple-500/20 hover:border-purple-400/50 transition-colors duration-150 ease-out text-xs font-mono group"
                   >
                     <span className="text-foreground flex-1 select-all">{bar}</span>
                     <Button
@@ -989,7 +993,7 @@ because i got quite cries"
                         <div
                           key={idx}
                           data-bar-idx={idx}
-                          className={`flex items-start justify-between gap-2 sm:gap-3 group px-2 py-1.5 rounded transition-all max-w-full overflow-hidden ${
+                          className={`flex items-start justify-between gap-2 sm:gap-3 group px-2 py-1.5 rounded transition-colors duration-150 ease-out max-w-full overflow-hidden ${
                             isActiveLine
                               ? "bg-primary/10 border border-primary/50 shadow-xs ring-1 ring-primary/30"
                               : "hover:bg-card/60"

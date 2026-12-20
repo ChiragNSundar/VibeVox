@@ -534,7 +534,7 @@ function TrackPage() {
         await putLocalTrack(updatedTrack);
         qc.invalidateQueries({ queryKey: ["track", id] });
         qc.invalidateQueries({ queryKey: ["tracks"] });
-        toast.success("Rewriting with the new briefâ€¦");
+        toast.success("Rewriting with the new brief…");
         setEditingBrief(false);
         return;
       }
@@ -556,7 +556,7 @@ function TrackPage() {
         data: { deviceId: getDeviceId(), trackId: id, styleBrief: override ?? styleBrief ?? undefined, styleExamples, burnedPhrases, burnedVowels },
       });
       qc.invalidateQueries({ queryKey: ["track", id] });
-      toast.success("Rewriting with the new briefâ€¦");
+      toast.success("Rewriting with the new brief…");
       setEditingBrief(false);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Failed");
@@ -589,16 +589,16 @@ function TrackPage() {
     if (!weakest) return;
     const [role] = weakest;
     const directive: Record<string, string> = {
-      pocket: "Lock the cadence harder â€” every bar must hit syllable target Â±0 and stress where the mumble stressed. Kill any bar that jaw-breaks.",
+      pocket: "Lock the cadence harder — every bar must hit syllable target ±0 and stress where the mumble stressed. Kill any bar that jaw-breaks.",
       wordplay: "Push wordplay: 2-3 syllable end-rhymes, internal rhymes inside every bar, at least two double-entendres in the verse.",
-      authenticity: "Strip every clichÃ© and AI-tell. Make it sound like a real human artist with a specific voice â€” concrete brands/places/objects, not abstractions.",
+      authenticity: "Strip every cliché and AI-tell. Make it sound like a real human artist with a specific voice — concrete brands/places/objects, not abstractions.",
     };
     const augmented: StyleBrief = {
       ...DEFAULT_BRIEF,
       ...(styleBrief ?? {}),
       structuralRules: [(styleBrief?.structuralRules ?? "").trim(), directive[role] ?? ""].filter(Boolean).join("\n"),
     };
-    toast.message(`Rewriting to lift "${role}" axisâ€¦`);
+    toast.message(`Rewriting to lift "${role}" axis…`);
     regenerate(augmented);
   };
 
@@ -977,7 +977,7 @@ function TrackPage() {
     await Promise.all(Array.from({ length: Math.min(CONC, targets.length) }, worker));
     setBulkRunning(false);
     setBulkPending(new Set());
-    toast.success(`Generated alternates for ${ok} bar${ok === 1 ? "" : "s"}${fail ? ` Â· ${fail} failed` : ""}. Review and accept inline.`);
+    toast.success(`Generated alternates for ${ok} bar${ok === 1 ? "" : "s"}${fail ? ` · ${fail} failed` : ""}. Review and accept inline.`);
   };
 
   const bulkAcceptAll = async () => {
@@ -1124,13 +1124,13 @@ function TrackPage() {
       <div className="max-w-3xl mx-auto space-y-6">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="font-display text-3xl font-semibold truncate">
+            <h1 className="font-display text-3xl font-semibold truncate text-balance">
               {lyrics?.title || (trackData as any)?.title || "Untitled"}
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="text-sm text-muted-foreground mt-1 text-pretty">
               {isProcessing
-                ? (trackData as any)?.status === "transcribing" ? "Mapping cadenceâ€¦" : "Writing & editing lyricsâ€¦"
-                : (trackData as any)?.status === "error" ? "Something went wrong" : `Lyrics ready Â· scheme ${scheme}`}
+                ? (trackData as any)?.status === "transcribing" ? "Mapping cadence…" : "Writing & editing lyrics…"
+                : (trackData as any)?.status === "error" ? "Something went wrong" : `Lyrics ready · scheme ${scheme}`}
             </p>
           </div>
           <div className="flex gap-2 shrink-0">
@@ -1140,7 +1140,7 @@ function TrackPage() {
               className="gap-1.5 text-xs text-amber-400 border-amber-500/30 hover:bg-amber-500/10 cursor-pointer"
               title="Open Studio Arsenal: Punchlines & Hooks"
             >
-              <Zap className="h-4 w-4 text-amber-400" /> Arsenal
+              <Zap className="h-4 w-4 text-amber-400" aria-hidden="true" /> Arsenal
             </Button>
             <Button
               variant="outline" size="sm"
@@ -1148,17 +1148,17 @@ function TrackPage() {
               className="gap-1.5 text-xs text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/10 cursor-pointer"
               title="Open Writer's Headspace & Quick Journal"
             >
-              <BookOpen className="h-4 w-4 text-indigo-400" /> Headspace
+              <BookOpen className="h-4 w-4 text-indigo-400" aria-hidden="true" /> Headspace
             </Button>
             <Button
               variant="outline" size="sm"
               onClick={() => regenerate()}
               disabled={busy || isProcessing || !((trackData as any)?.transcript || (trackData as any)?.raw_transcript)}
             >
-              <RefreshCw className="h-4 w-4 mr-1.5" /> Regenerate
+              <RefreshCw className="h-4 w-4 mr-1.5" aria-hidden="true" /> Regenerate
             </Button>
-            <Button variant="ghost" size="icon" onClick={onDelete} aria-label="Delete">
-              <Trash2 className="h-4 w-4" />
+            <Button variant="ghost" size="icon" onClick={onDelete} aria-label="Delete track">
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -1187,15 +1187,15 @@ function TrackPage() {
           if (o) setBriefDraft({ ...DEFAULT_BRIEF, ...(styleBrief ?? {}) });
         }}>
           <CollapsibleTrigger asChild>
-            <button className="w-full flex items-center justify-between p-3 rounded-md border border-border hover:border-primary/50 transition-colors text-sm">
+            <button type="button" className="w-full flex items-center justify-between p-3 rounded-md border border-border hover:border-primary/50 transition-colors text-sm">
               <span className="flex items-center gap-2 font-display font-semibold">
-                <Sliders className="h-4 w-4 text-primary" />
+                <Sliders className="h-4 w-4 text-primary" aria-hidden="true" />
                 Style brief
                 <span className="text-xs font-normal text-muted-foreground">
-                  {styleBrief ? "â€” edit & rewrite" : "â€” none set"}
+                  {styleBrief ? "— edit & rewrite" : "— none set"}
                 </span>
               </span>
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </button>
           </CollapsibleTrigger>
           <CollapsibleContent className="mt-3 space-y-3">
@@ -1215,10 +1215,10 @@ function TrackPage() {
         )}
 
         {isProcessing && (
-          <Card className="p-10 text-center">
-            <Loader2 className="h-6 w-6 text-primary mx-auto mb-3 animate-spin" />
+          <Card className="p-10 text-center" role="status" aria-live="polite" aria-busy="true">
+            <Loader2 className="h-6 w-6 text-primary mx-auto mb-3 animate-spin" aria-hidden="true" />
             <div className="text-sm text-muted-foreground">
-              Hang tight â€” this updates automatically.
+              Hang tight — this updates automatically.
             </div>
           </Card>
         )}

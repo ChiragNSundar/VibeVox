@@ -360,20 +360,20 @@ function LivePage() {
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="font-display text-3xl font-semibold flex items-center gap-2">
-            <Music className="h-6 w-6 text-primary" /> Live punch-in
+          <h1 className="font-display text-3xl font-semibold flex items-center gap-2 text-balance">
+            <Music className="h-6 w-6 text-primary" aria-hidden="true" /> Live punch-in
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-sm text-muted-foreground mt-1 text-pretty">
             Mumble the flow on the click. Bars get written as you go. Commit when the take feels right.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant={running ? "destructive" : "secondary"}>
+          <Badge variant={running ? "destructive" : "secondary"} role="status">
             {running ? "● REC" : "idle"}
           </Badge>
           {finishedCount > 0 && (
-            <Badge variant="outline" className="gap-1">
-              <Sparkles className="h-3 w-3" /> {finishedCount} bar{finishedCount === 1 ? "" : "s"}
+            <Badge variant="outline" className="gap-1 tabular-nums">
+              <Sparkles className="h-3 w-3" aria-hidden="true" /> {finishedCount} bar{finishedCount === 1 ? "" : "s"}
             </Badge>
           )}
         </div>
@@ -413,7 +413,7 @@ function LivePage() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">BPM · {bpm}</Label>
+            <Label className="text-xs uppercase tracking-wider text-muted-foreground tabular-nums">BPM · {bpm}</Label>
             <Slider
               min={50} max={180} step={1}
               value={[bpm]}
@@ -440,7 +440,7 @@ function LivePage() {
             <Label className="text-xs uppercase tracking-wider text-muted-foreground">Click track</Label>
             <div className="flex items-center gap-3 h-10">
               <Switch checked={click} onCheckedChange={setClick} disabled={running} />
-              <span className="text-sm text-muted-foreground">
+              <span className="text-sm text-muted-foreground tabular-nums">
                 Bar = {(barDurationMs / 1000).toFixed(2)}s
               </span>
             </div>
@@ -449,11 +449,11 @@ function LivePage() {
 
         <div className="flex items-center gap-4">
           {/* Beat dots */}
-          <div className="flex gap-1">
+          <div className="flex gap-1" aria-hidden="true">
             {Array.from({ length: beatsPerBar }, (_, i) => (
               <span
                 key={i}
-                className={`h-2.5 w-2.5 rounded-full transition-all ${
+                className={`size-2.5 rounded-full transition-[transform,background-color] duration-100 ease-out ${
                   running && beat % beatsPerBar === i
                     ? "bg-primary scale-125"
                     : "bg-border"
@@ -462,10 +462,10 @@ function LivePage() {
             ))}
           </div>
           {/* VU */}
-          <div className="flex-1 h-2 bg-border/40 rounded overflow-hidden">
+          <div className="flex-1 h-2 bg-border/40 rounded overflow-hidden" aria-hidden="true">
             <div
-              className="h-full bg-primary transition-[width] duration-75"
-              style={{ width: `${Math.min(100, level * 280)}%` }}
+              className="h-full w-full origin-left bg-primary transition-transform duration-75"
+              style={{ transform: `scaleX(${Math.min(1, level * 2.8)})` }}
             />
           </div>
           <Volume2 className="h-4 w-4 text-muted-foreground" />
@@ -554,7 +554,7 @@ function LivePage() {
         <div className="px-5 py-3 border-b text-xs uppercase tracking-wider text-muted-foreground flex items-center justify-between">
           <span>Bar stream</span>
           <div className="flex items-center gap-2">
-            <span>{bars.length} captured · {finishedCount} written</span>
+            <span className="tabular-nums">{bars.length} captured · {finishedCount} written</span>
             <RhymeLookup />
           </div>
         </div>
@@ -588,8 +588,8 @@ function BarLine({ bar }: { bar: BarRow }) {
     : "recording…";
   return (
     <li className="px-5 py-3 flex items-start gap-3">
-      <div className="pt-1.5"><span className={`block h-2 w-2 rounded-full ${dot}`} /></div>
-      <div className="w-12 text-xs font-mono text-muted-foreground pt-1">#{bar.index + 1}</div>
+      <div className="pt-1.5" aria-hidden="true"><span className={`block size-2 rounded-full ${dot}`} /></div>
+      <div className="w-12 text-xs font-mono text-muted-foreground pt-1 tabular-nums">#{bar.index + 1}</div>
       <div className="flex-1 min-w-0 space-y-1">
         {bar.line ? (
           <div className="text-base leading-relaxed">{bar.line}</div>
@@ -603,7 +603,7 @@ function BarLine({ bar }: { bar: BarRow }) {
         )}
       </div>
       {bar.endSound && bar.status === "done" && (
-        <Badge variant="outline" className="text-[10px]">
+        <Badge variant="outline" className="text-[10px] tabular-nums">
           {bar.syllables}σ · -{bar.endSound}
         </Badge>
       )}

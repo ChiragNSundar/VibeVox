@@ -343,8 +343,8 @@ function LibraryPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-semibold">Your tracks</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="font-display text-3xl font-semibold text-balance">Your tracks</h1>
+          <p className="text-sm text-muted-foreground mt-1 text-pretty">
             Every freestyle you've turned into lyrics.
           </p>
         </div>
@@ -492,7 +492,7 @@ function LibraryPage() {
                 className="cursor-pointer block transition-transform active:scale-[0.998]"
               >
                 <Card
-                  className={`p-4 transition-all group ${
+                  className={`p-4 transition-colors duration-150 ease-out group ${
                     isSelected
                       ? "border-primary bg-primary/5 shadow-sm"
                       : "hover:border-primary/50"
@@ -509,24 +509,25 @@ function LibraryPage() {
                           }}
                           className="text-muted-foreground hover:text-primary transition-colors shrink-0 p-1"
                           title={isSelected ? "Deselect track" : "Select track"}
+                          aria-label={isSelected ? `Deselect ${t.title || "Untitled"}` : `Select ${t.title || "Untitled"}`}
                         >
                           {isSelected ? (
-                            <CheckSquare className="h-5 w-5 text-primary" />
+                            <CheckSquare className="h-5 w-5 text-primary" aria-hidden="true" />
                           ) : (
-                            <Square className="h-5 w-5" />
+                            <Square className="h-5 w-5" aria-hidden="true" />
                           )}
                         </button>
                       ) : (
-                        <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-muted/60 shrink-0 group-hover:bg-primary/10 transition-colors">
-                          <Music className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                        <div className="flex items-center justify-center size-9 rounded-lg bg-muted/60 shrink-0 group-hover:bg-primary/10 transition-colors">
+                          <Music className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" aria-hidden="true" />
                         </div>
                       )}
                       <div className="min-w-0">
                         <div className="font-display font-semibold truncate">
                           {t.title || "Untitled"}
                         </div>
-                        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
-                          <Database className="h-3 w-3 text-muted-foreground" />
+                        <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5 tabular-nums">
+                          <Database className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
                           {dateStr}
                           {(t as any).bpm && <span>· {(t as any).bpm} BPM</span>}
                         </div>
@@ -539,11 +540,12 @@ function LibraryPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-80 group-hover:opacity-100"
+                          className="size-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-80 group-hover:opacity-100"
                           onClick={(e) => handleDeleteTrack(e, t.id)}
                           title="Delete track"
+                          aria-label={`Delete ${t.title || "Untitled"}`}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       )}
                     </div>
@@ -557,7 +559,7 @@ function LibraryPage() {
 
       {/* Sticky Bottom Floating Bulk Action Bar */}
       {selectMode && (
-        <div className="fixed bottom-4 sm:bottom-6 inset-x-0 mx-auto max-w-xl px-2 sm:px-4 z-40 animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 inset-x-0 mx-auto max-w-xl px-2 sm:px-4 z-40 animate-in fade-in slide-in-from-bottom-4 duration-150 ease-out">
           <Card className="p-2.5 sm:p-3 shadow-2xl border-primary/50 bg-background/95 backdrop-blur-md flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-3">
             <div className="flex items-center gap-1.5 sm:gap-2 text-xs font-display">
               <span className="font-semibold text-foreground">
@@ -639,9 +641,10 @@ function LibraryPage() {
                 size="icon"
                 onClick={toggleSelectMode}
                 title="Exit select mode (Esc)"
-                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                aria-label="Exit select mode"
+                className="size-8 text-muted-foreground hover:text-foreground"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </Card>
