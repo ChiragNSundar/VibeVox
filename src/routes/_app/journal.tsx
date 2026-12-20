@@ -204,12 +204,13 @@ function JournalPage() {
                 <button
                   key={m.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setSelectedMood(m.id)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer ${
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors duration-150 ease-out cursor-pointer ${
                     active ? m.color + " shadow-xs font-semibold" : "border-border/50 text-muted-foreground hover:bg-muted/40"
                   }`}
                 >
-                  <Icon className="h-3 w-3 shrink-0" />
+                  <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{m.label}</span>
                 </button>
               );
@@ -220,6 +221,7 @@ function JournalPage() {
         <Textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
+          aria-label="Journal entry content"
           placeholder="What's weighing on you right now? What are you feeling, fighting, or chasing? Write completely unfiltered..."
           className="min-h-[120px] font-sans text-sm leading-relaxed bg-background/50 border-border/70 resize-y p-3.5 focus-visible:ring-primary/40"
           onKeyDown={(e) => {
@@ -260,8 +262,9 @@ function JournalPage() {
         <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 studio-scroll">
           <button
             type="button"
+            aria-pressed={activeMoodFilter === "All"}
             onClick={() => setActiveMoodFilter("All")}
-            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
+            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors duration-150 ease-out cursor-pointer whitespace-nowrap tabular-nums ${
               activeMoodFilter === "All"
                 ? "bg-secondary text-secondary-foreground font-semibold shadow-xs"
                 : "text-muted-foreground hover:bg-muted/40"
@@ -276,8 +279,9 @@ function JournalPage() {
               <button
                 key={m.id}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setActiveMoodFilter(m.id)}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors duration-150 ease-out cursor-pointer whitespace-nowrap flex items-center gap-1 tabular-nums ${
                   active
                     ? m.color + " font-semibold shadow-xs"
                     : "text-muted-foreground hover:bg-muted/40"
@@ -329,7 +333,7 @@ function JournalPage() {
             return (
               <Card
                 key={entry.id}
-                className="p-4 bg-card/60 border-border/70 hover:border-border transition-all space-y-3 shadow-xs"
+                className="p-4 bg-card/60 border-border/70 hover:border-border transition-colors duration-150 ease-out space-y-3 shadow-xs"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -364,11 +368,12 @@ function JournalPage() {
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-7 w-7 text-muted-foreground hover:text-foreground cursor-pointer"
+                      className="size-7 text-muted-foreground hover:text-foreground cursor-pointer"
                       onClick={() => handleCopy(entry)}
                       title="Copy thought"
+                      aria-label="Copy journal entry"
                     >
-                      {copiedId === entry.id ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiedId === entry.id ? <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
                     </Button>
                     <Button
                       size="sm"
@@ -378,16 +383,17 @@ function JournalPage() {
                       title="Send into VibeLyrics studio notepad"
                     >
                       <span>Studio</span>
-                      <ArrowRight className="h-3 w-3" />
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </Button>
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive cursor-pointer"
+                      className="size-7 text-muted-foreground hover:text-destructive cursor-pointer"
                       onClick={() => handleDelete(entry.id)}
                       title="Delete entry"
+                      aria-label="Delete journal entry"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
                   </div>
                 </div>

@@ -1,9 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
   MessageSquare,
   Plus,
   Send,
+  Square,
   Trash2,
   BookmarkPlus,
   Brain,
@@ -15,20 +16,32 @@ import {
   X,
   Cpu,
   Cloud,
+  Sparkles,
+  BookOpen,
+  FileText,
+  ClipboardCopy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
-import { callChatLlm, type ChatMessage } from "@/lib/chat-client";
-import { loadLlmConfig, isLocalConfig } from "@/lib/llm-config";
-import { getProvider } from "@/lib/providers";
+import { streamChatLlm, cleanModelOutput, type ChatMessage } from "@/lib/chat-client";
+import { loadLlmConfig, saveLlmConfig, selectProvider, isLocalConfig, type LlmConfig } from "@/lib/llm-config";
+import { PROVIDERS, type ProviderId } from "@/lib/providers";
+import { listTracks, getJournalEntries, type LocalTrack, type JournalEntry } from "@/lib/local-store";
 import {
   buildChatSystemPrompt,
+  buildContextPackText,
   createEmptyThread,
   deleteNote,
   deleteThread,
@@ -41,6 +54,19 @@ import {
   type MemoryNote,
   type StoredChatMessage,
 } from "@/lib/chat-store";
+
+const SCRIBBLE_DRAFT_KEY = "vibevox:scribble-draft";
+
+const QUICK_PROVIDERS: ProviderId[] = [
+  "local",
+  "google",
+  "openai",
+  "openrouter",
+  "groq",
+  "deepseek",
+  "mistral",
+  "together",
+];
 
 export const Route = createFileRoute("/_app/chat")({
   head: () => ({
@@ -62,7 +88,27 @@ function makeMessageId(): string {
   return `msg_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function extractTrackLyricsText(track: LocalTrack | undefined): string {
+  if (!track) return "";
+  if (track.lyrics) {
+    try {
+      const parsed = JSON.parse(track.lyrics) as {
+        sections?: { type?: string; lines?: string[] }[];
+      };
+      if (parsed?.sections?.length) {
+        return parsed.sections
+          .map((s) => `[${(s.type || "verse").toUpperCase()}]\n${(s.lines || []).join("\n")}`)
+          .join("\n\n");
+      }
+    } catch {
+      /* fall through to transcript */
+    }
+  }
+  return track.transcript || "";
+}
+
 function ChatPage() {
+  const navigate = useNavigate();
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [notes, setNotes] = useState<MemoryNote[]>([]);
@@ -75,40 +121,52 @@ function ChatPage() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
+
+  // Live context attachments
+  const [attachScribble, setAttachScribble] = useState(false);
+  const [attachJournal, setAttachJournal] = useState(false);
+  const [attachedTrackId, setAttachedTrackId] = useState<string>("none");
+  const [tracks, setTracks] = useState<LocalTrack[]>([]);
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
+  const [scribbleDraftText, setScribbleDraftText] = useState("");
 
   // Note editor state
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
 
-  // Active provider metadata (read on client mount to stay SSR-safe)
-  const [providerLabel, setProviderLabel] = useState("Connect AI");
-  const [modelName, setModelName] = useState("");
-  const [isLocal, setIsLocal] = useState(true);
+  // Active provider config (client-side mount to stay SSR-safe)
+  const [llmConfig, setLlmConfig] = useState<LlmConfig | null>(null);
 
   const endRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const cfg = loadLlmConfig();
-    setProviderLabel(getProvider(cfg.providerId).label);
-    setModelName(cfg.model || "");
-    setIsLocal(isLocalConfig(cfg));
+    setLlmConfig(loadLlmConfig());
+    if (typeof localStorage !== "undefined") {
+      setScribbleDraftText(localStorage.getItem(SCRIBBLE_DRAFT_KEY) || localStorage.getItem("voxscript:scribble-draft") || "");
+    }
 
     let cancelled = false;
-    Promise.all([listThreads(), listNotes()]).then(([loadedThreads, loadedNotes]) => {
-      if (cancelled) return;
-      if (loadedThreads.length > 0) {
-        setThreads(loadedThreads);
-        setActiveThreadId(loadedThreads[0].id);
-      } else {
-        const fresh = createEmptyThread();
-        setThreads([fresh]);
-        setActiveThreadId(fresh.id);
-      }
-      setNotes(loadedNotes);
-      setHydrated(true);
-    });
+    Promise.all([listThreads(), listNotes(), listTracks(), getJournalEntries()]).then(
+      ([loadedThreads, loadedNotes, loadedTracks, loadedJournal]) => {
+        if (cancelled) return;
+        if (loadedThreads.length > 0) {
+          setThreads(loadedThreads);
+          setActiveThreadId(loadedThreads[0].id);
+        } else {
+          const fresh = createEmptyThread();
+          setThreads([fresh]);
+          setActiveThreadId(fresh.id);
+        }
+        setNotes(loadedNotes);
+        setTracks(loadedTracks);
+        setJournalEntries(loadedJournal);
+        setHydrated(true);
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -116,12 +174,30 @@ function ChatPage() {
 
   const activeThread = threads.find((t) => t.id === activeThreadId) ?? null;
   const activeNotesCount = notes.filter((n) => n.enabled && n.content.trim().length > 0).length;
+  const attachedTrack = attachedTrackId !== "none" ? tracks.find((t) => t.id === attachedTrackId) : undefined;
+  const isLocal = llmConfig ? isLocalConfig(llmConfig) : true;
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [activeThread?.messages.length, sending]);
+    endRef.current?.scrollIntoView({ behavior: "auto", block: "end" });
+  }, [activeThread?.messages.length, sending, streamingMsgId]);
+
+  function refreshScribbleDraft(): string {
+    if (typeof localStorage === "undefined") return scribbleDraftText;
+    const latest = localStorage.getItem(SCRIBBLE_DRAFT_KEY) || localStorage.getItem("voxscript:scribble-draft") || "";
+    setScribbleDraftText(latest);
+    return latest;
+  }
+
+  function handleProviderChange(providerId: string) {
+    if (!llmConfig) return;
+    const next = selectProvider(llmConfig, providerId as ProviderId);
+    saveLlmConfig(next);
+    setLlmConfig(next);
+    toast.success(`Switched Chat to ${PROVIDERS[providerId as ProviderId]?.label || providerId}`);
+  }
 
   function handleNewChat() {
+    abortRef.current?.abort();
     const fresh = createEmptyThread();
     setThreads((prev) => [fresh, ...prev]);
     setActiveThreadId(fresh.id);
@@ -152,6 +228,32 @@ function ChatPage() {
     toast.success("Chat deleted");
   }
 
+  function buildActiveExtraContext() {
+    const scribble = attachScribble ? refreshScribbleDraft() : undefined;
+    const track = attachedTrack
+      ? { title: attachedTrack.title || "Untitled", lyrics: extractTrackLyricsText(attachedTrack), bpm: attachedTrack.bpm }
+      : null;
+    const journal = attachJournal ? journalEntries.slice(0, 5) : undefined;
+    return { scribbleDraft: scribble, track, journalEntries: journal };
+  }
+
+  async function handleCopyContextPack() {
+    const text = buildContextPackText({
+      notes,
+      ...buildActiveExtraContext(),
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Copied context pack — ready to paste into Gemini or ChatGPT");
+    } catch {
+      toast.error("Could not copy context pack");
+    }
+  }
+
+  function handleStopStreaming() {
+    abortRef.current?.abort();
+  }
+
   async function handleSend() {
     const text = draft.trim();
     if (!text || sending || !activeThread) return;
@@ -167,6 +269,14 @@ function ChatPage() {
       createdAt: Date.now(),
     };
 
+    const assistantId = makeMessageId();
+    const placeholderMsg: StoredChatMessage = {
+      id: assistantId,
+      role: "assistant",
+      content: "",
+      createdAt: Date.now(),
+    };
+
     const isFirst = activeThread.messages.length === 0;
     const withUser: ChatThread = {
       ...activeThread,
@@ -175,26 +285,54 @@ function ChatPage() {
       updatedAt: Date.now(),
     };
 
-    setThreads((prev) => [withUser, ...prev.filter((t) => t.id !== withUser.id)]);
+    const withPlaceholder: ChatThread = {
+      ...withUser,
+      messages: [...withUser.messages, placeholderMsg],
+      updatedAt: Date.now(),
+    };
+
+    setStreamingMsgId(assistantId);
+    setThreads((prev) => [withPlaceholder, ...prev.filter((t) => t.id !== withUser.id)]);
     try {
       await saveThread(withUser);
     } catch {
       /* best-effort persistence */
     }
 
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    let latestRaw = "";
     try {
-      const systemPrompt = buildChatSystemPrompt(notes);
+      const systemPrompt = buildChatSystemPrompt(notes, buildActiveExtraContext());
       const history: ChatMessage[] = [
         { role: "system", content: systemPrompt },
         ...withUser.messages.map((m) => ({ role: m.role, content: m.content })),
       ];
 
-      const reply = await callChatLlm({ messages: history });
+      const finalReply = await streamChatLlm({
+        config: llmConfig ?? undefined,
+        messages: history,
+        signal: controller.signal,
+        onToken: (_chunk, accumulated) => {
+          latestRaw = accumulated;
+          const visible = cleanModelOutput(accumulated);
+          setThreads((prev) =>
+            prev.map((t) =>
+              t.id === withUser.id
+                ? {
+                    ...t,
+                    messages: t.messages.map((m) => (m.id === assistantId ? { ...m, content: visible } : m)),
+                  }
+                : t,
+            ),
+          );
+        },
+      });
+
       const assistantMsg: StoredChatMessage = {
-        id: makeMessageId(),
-        role: "assistant",
-        content: reply || "(Empty response)",
-        createdAt: Date.now(),
+        ...placeholderMsg,
+        content: finalReply || cleanModelOutput(latestRaw) || "(Empty response)",
       };
 
       const withReply: ChatThread = {
@@ -206,9 +344,28 @@ function ChatPage() {
       setThreads((prev) => [withReply, ...prev.filter((t) => t.id !== withReply.id)]);
       await saveThread(withReply);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to reach your AI provider.";
-      setSendError(`${msg} — check your API key or model under Connect.`);
+      if (controller.signal.aborted) {
+        const partial = cleanModelOutput(latestRaw);
+        if (partial) {
+          const stoppedThread: ChatThread = {
+            ...withUser,
+            messages: [...withUser.messages, { ...placeholderMsg, content: partial }],
+            updatedAt: Date.now(),
+          };
+          setThreads((prev) => [stoppedThread, ...prev.filter((t) => t.id !== stoppedThread.id)]);
+          await saveThread(stoppedThread).catch(() => {});
+          toast.message("Stopped response");
+        } else {
+          setThreads((prev) => [withUser, ...prev.filter((t) => t.id !== withUser.id)]);
+        }
+      } else {
+        setThreads((prev) => [withUser, ...prev.filter((t) => t.id !== withUser.id)]);
+        const msg = err instanceof Error ? err.message : "Failed to reach your AI provider.";
+        setSendError(`${msg} — check your API key or model under Connect.`);
+      }
     } finally {
+      abortRef.current = null;
+      setStreamingMsgId(null);
       setSending(false);
     }
   }
@@ -229,6 +386,37 @@ function ChatPage() {
     } catch {
       toast.error("Could not copy to clipboard");
     }
+  }
+
+  async function handleSaveReplyToMemory(content: string) {
+    const title = deriveThreadTitle(content.split("\n")[0] || "Saved idea");
+    try {
+      const saved = await saveNote({
+        title,
+        content: content.trim(),
+        enabled: true,
+      });
+      setNotes((prev) => [saved, ...prev]);
+      setSidebarOpen(true);
+      setSidebarTab("memory");
+      toast.success("Saved reply to Memory");
+    } catch {
+      toast.error("Could not save to Memory");
+    }
+  }
+
+  function handleSendToVibeLyrics(content: string) {
+    if (typeof localStorage === "undefined") return;
+    const existing = localStorage.getItem(SCRIBBLE_DRAFT_KEY) || "";
+    const next = existing.trim() ? `${existing.trim()}\n\n${content.trim()}` : content.trim();
+    localStorage.setItem(SCRIBBLE_DRAFT_KEY, next);
+    setScribbleDraftText(next);
+    toast.success("Appended to VibeLyrics draft", {
+      action: {
+        label: "Open Studio",
+        onClick: () => navigate({ to: "/scribble" }),
+      },
+    });
   }
 
   function startEditNote(note: MemoryNote) {
@@ -279,7 +467,7 @@ function ChatPage() {
   }
 
   return (
-    <div className="flex flex-col md:flex-row gap-4 h-[calc(100dvh-5.5rem)] min-h-[520px]">
+    <div className="flex flex-col md:flex-row gap-4 h-[calc(100dvh-5.5rem)] min-h-[540px]">
       {/* Sidebar: Saved Chats & Persistent Memory Notes */}
       {sidebarOpen && (
         <Card className="w-full md:w-72 shrink-0 flex flex-col overflow-hidden bg-card/70 border-border/80">
@@ -460,8 +648,8 @@ function ChatPage() {
 
       {/* Main Chat Surface */}
       <Card className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden bg-card/60 border-border/80">
-        {/* Header */}
-        <div className="px-4 py-3 border-b border-border/70 flex items-center justify-between gap-3">
+        {/* Header with Quick Provider Switcher */}
+        <div className="px-4 py-3 border-b border-border/70 flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 min-w-0">
             {!sidebarOpen && (
               <Button
@@ -487,21 +675,47 @@ function ChatPage() {
             </div>
           </div>
 
-          <Link to="/connect" title="Switch provider or update API key">
-            <Badge variant={isLocal ? "secondary" : "default"} className="gap-1.5 text-[11px] cursor-pointer shrink-0">
-              {isLocal ? (
-                <Cpu className="h-3 w-3" aria-hidden="true" />
-              ) : (
-                <Cloud className="h-3 w-3" aria-hidden="true" />
-              )}
-              <span>{providerLabel}</span>
-              {modelName && (
-                <span className="hidden sm:inline opacity-80 font-mono">
-                  · {modelName.split("/").pop()?.split(":")[0].slice(0, 18)}
-                </span>
-              )}
-            </Badge>
-          </Link>
+          <div className="flex items-center gap-2 shrink-0">
+            <Select
+              value={llmConfig?.providerId ?? "local"}
+              onValueChange={handleProviderChange}
+            >
+              <SelectTrigger className="h-8 w-[150px] text-xs" aria-label="Select AI provider">
+                <div className="flex items-center gap-1.5 truncate">
+                  {isLocal ? (
+                    <Cpu className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Cloud className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                  )}
+                  <SelectValue />
+                </div>
+              </SelectTrigger>
+              <SelectContent align="end">
+                {QUICK_PROVIDERS.map((id) => (
+                  <SelectItem key={id} value={id} className="text-xs">
+                    {PROVIDERS[id].label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 text-xs gap-1.5 text-muted-foreground hover:text-foreground"
+              onClick={() => void handleCopyContextPack()}
+              title="Copy Memory notes and attached context for Gemini or ChatGPT"
+            >
+              <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Copy Context</span>
+            </Button>
+
+            <Link to="/connect">
+              <Button variant="outline" size="sm" className="h-8 text-xs">
+                Keys
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {/* Messages */}
@@ -548,6 +762,7 @@ function ChatPage() {
           ) : (
             activeThread.messages.map((msg) => {
               const isUser = msg.role === "user";
+              const isStreaming = msg.id === streamingMsgId;
               return (
                 <div
                   key={msg.id}
@@ -560,23 +775,49 @@ function ChatPage() {
                         : "bg-muted/40 border border-border/70 text-foreground"
                     }`}
                   >
-                    <p className="whitespace-pre-wrap text-pretty">{msg.content}</p>
-                    <div className={`flex items-center gap-2 text-[10px] tabular-nums ${isUser ? "justify-end text-primary-foreground/75" : "justify-between text-muted-foreground"}`}>
+                    <p className="whitespace-pre-wrap text-pretty">
+                      {msg.content || (isStreaming ? "Thinking…" : "")}
+                    </p>
+                    <div
+                      className={`flex items-center gap-3 text-[10px] tabular-nums flex-wrap ${
+                        isUser ? "justify-end text-primary-foreground/75" : "justify-between text-muted-foreground"
+                      }`}
+                    >
                       <span>{new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                      {!isUser && (
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyMessage(msg.id, msg.content)}
-                          className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer"
-                          aria-label="Copy assistant reply"
-                        >
-                          {copiedId === msg.id ? (
-                            <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
-                          ) : (
-                            <Copy className="h-3 w-3" aria-hidden="true" />
-                          )}
-                          <span>{copiedId === msg.id ? "Copied" : "Copy"}</span>
-                        </button>
+                      {!isUser && msg.content && !isStreaming && (
+                        <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => void handleSaveReplyToMemory(msg.content)}
+                            className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer"
+                            aria-label="Save reply to Memory"
+                          >
+                            <BookmarkPlus className="h-3 w-3" aria-hidden="true" />
+                            <span>Save</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSendToVibeLyrics(msg.content)}
+                            className="inline-flex items-center gap-1 hover:text-primary transition-colors cursor-pointer"
+                            aria-label="Send reply to VibeLyrics draft"
+                          >
+                            <Sparkles className="h-3 w-3" aria-hidden="true" />
+                            <span>VibeLyrics</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyMessage(msg.id, msg.content)}
+                            className="inline-flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer"
+                            aria-label="Copy assistant reply"
+                          >
+                            {copiedId === msg.id ? (
+                              <Check className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-3 w-3" aria-hidden="true" />
+                            )}
+                            <span>{copiedId === msg.id ? "Copied" : "Copy"}</span>
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>
@@ -584,25 +825,67 @@ function ChatPage() {
               );
             })
           )}
-
-          {sending && (
-            <div className="flex justify-start" role="status" aria-live="polite">
-              <div className="rounded-xl px-3.5 py-2.5 bg-muted/40 border border-border/70 flex items-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden="true" />
-                <span>Thinking…</span>
-              </div>
-            </div>
-          )}
           <div ref={endRef} />
         </div>
 
-        {/* Composer */}
+        {/* Live Context Attach Bar + Composer */}
         <div className="p-3 border-t border-border/70 space-y-2 bg-background/40">
+          {/* Context chips */}
+          <div className="flex items-center gap-1.5 flex-wrap text-xs">
+            <span className="text-[11px] text-muted-foreground mr-1">Attach:</span>
+            <button
+              type="button"
+              aria-pressed={attachScribble}
+              onClick={() => {
+                if (!attachScribble) refreshScribbleDraft();
+                setAttachScribble((p) => !p);
+              }}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors duration-150 ease-out cursor-pointer ${
+                attachScribble
+                  ? "bg-primary text-primary-foreground border-primary font-medium"
+                  : "border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              VibeLyrics draft
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={attachJournal}
+              onClick={() => setAttachJournal((p) => !p)}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors duration-150 ease-out cursor-pointer ${
+                attachJournal
+                  ? "bg-primary text-primary-foreground border-primary font-medium"
+                  : "border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <BookOpen className="h-3 w-3" aria-hidden="true" />
+              Journal ({Math.min(5, journalEntries.length)})
+            </button>
+
+            <Select value={attachedTrackId} onValueChange={setAttachedTrackId}>
+              <SelectTrigger className="h-6 w-auto min-w-[130px] max-w-[200px] text-[11px] px-2 rounded-full" aria-label="Attach track context">
+                <FileText className="h-3 w-3 mr-1 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <SelectValue placeholder="Attach track…" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none" className="text-xs">No track attached</SelectItem>
+                {tracks.slice(0, 20).map((t) => (
+                  <SelectItem key={t.id} value={t.id} className="text-xs">
+                    {t.title || "Untitled"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           {sendError && (
             <div role="alert" className="text-xs text-destructive bg-destructive/10 border border-destructive/30 rounded-md px-3 py-2">
               {sendError}
             </div>
           )}
+
           <div className="flex items-end gap-2">
             <Textarea
               ref={composerRef}
@@ -614,20 +897,29 @@ function ChatPage() {
               rows={2}
               className="min-h-[48px] max-h-40 resize-y text-sm"
             />
-            <Button
-              size="icon"
-              className="size-10 shrink-0"
-              onClick={() => void handleSend()}
-              disabled={sending || !draft.trim()}
-              aria-label={sending ? "Sending message" : "Send message"}
-              title={sending ? "Waiting for reply…" : "Send (Enter)"}
-            >
-              {sending ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
+            {sending ? (
+              <Button
+                variant="destructive"
+                size="icon"
+                className="size-10 shrink-0"
+                onClick={handleStopStreaming}
+                aria-label="Stop generating"
+                title="Stop generating"
+              >
+                <Square className="h-4 w-4 fill-current" aria-hidden="true" />
+              </Button>
+            ) : (
+              <Button
+                size="icon"
+                className="size-10 shrink-0"
+                onClick={() => void handleSend()}
+                disabled={!draft.trim()}
+                aria-label="Send message"
+                title="Send (Enter)"
+              >
                 <Send className="h-4 w-4" aria-hidden="true" />
-              )}
-            </Button>
+              </Button>
+            )}
           </div>
         </div>
       </Card>

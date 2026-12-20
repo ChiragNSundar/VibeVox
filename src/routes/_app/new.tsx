@@ -419,9 +419,13 @@ function NewTrack() {
 
       <Card className="p-6 space-y-4">
         <div>
-          <h2 className="font-display font-semibold">Local Generation</h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            Record voice, upload audio, or paste transcript. Pipeline runs 100% on your machine.
+          <h2 className="font-display font-semibold text-balance">
+            {llmMode === "local" ? "Local Generation" : `Generate with ${llmLabel}`}
+          </h2>
+          <p className="text-xs text-muted-foreground mt-1 text-pretty">
+            {llmMode === "local"
+              ? "Record voice, upload audio, or paste transcript. Runs locally on your configured setup."
+              : "Record voice or upload audio to generate via your selected provider, or paste a transcript to run locally."}
           </p>
         </div>
 

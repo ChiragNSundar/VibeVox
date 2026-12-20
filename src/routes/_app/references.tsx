@@ -353,8 +353,8 @@ function ReferencesPage() {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold text-sm truncate">{fp.name}</h3>
-                      <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => deleteFp(fp.id)}>
-                        <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
+                      <Button variant="ghost" size="icon" className="size-6 shrink-0" onClick={() => deleteFp(fp.id)} aria-label={`Delete fingerprint ${fp.name}`}>
+                        <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" aria-hidden="true" />
                       </Button>
                     </div>
                     <div className="flex gap-1.5 flex-wrap mt-2">
@@ -400,8 +400,8 @@ function ReferencesPage() {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="font-semibold text-sm truncate">{item.title}</h3>
-                      <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => deleteMemoryItem(item.id)}>
-                        <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
+                      <Button variant="ghost" size="icon" className="size-6 shrink-0" onClick={() => deleteMemoryItem(item.id)} aria-label={`Delete style memory ${item.title}`}>
+                        <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" aria-hidden="true" />
                       </Button>
                     </div>
                     <div className="flex gap-1.5 flex-wrap mt-2">

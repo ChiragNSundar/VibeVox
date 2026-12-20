@@ -139,14 +139,14 @@ function BrainPage() {
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <div className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400">
-              <Brain className="h-6 w-6" />
+              <Brain className="h-6 w-6" aria-hidden="true" />
             </div>
-            <h1 className="text-2xl font-bold font-display tracking-tight">Localized Brain & Memory</h1>
+            <h1 className="text-2xl font-bold font-display tracking-tight text-balance">Localized Brain & Memory</h1>
             <Badge variant="outline" className="text-xs bg-amber-500/5 text-amber-400 border-amber-500/30">
               Drop-Folder RAG
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl text-pretty">
             Drop raw lyric sheets, artist voice personas, custom rhyme dictionaries, or creative rules into{" "}
             <code className="px-1 py-0.5 rounded bg-muted font-mono text-xs text-foreground">brain/</code> at the project root.
             The engine automatically chunks, embeds, and injects them into generation prompts.

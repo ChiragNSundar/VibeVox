@@ -127,21 +127,21 @@ function StatsPage() {
         <div>
           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
             <div className="p-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-              <BarChart3 className="h-6 w-6 text-emerald-400" />
+              <BarChart3 className="h-6 w-6 text-emerald-400" aria-hidden="true" />
             </div>
-            <h1 className="text-2xl font-bold font-display tracking-tight text-foreground">
+            <h1 className="text-2xl font-bold font-display tracking-tight text-foreground text-balance">
               Lyrical Evolution & Stats
             </h1>
             <Badge variant="outline" className="text-xs bg-emerald-500/10 text-emerald-400 border-emerald-500/30 font-mono">
               Local Studio Analytics
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl text-pretty">
             Track your writing velocity, cadence pocket consistency, vocabulary growth, and recurring rhyme sound families across all sessions.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap font-mono text-xs">
+        <div className="flex items-center gap-2 flex-wrap font-mono text-xs tabular-nums">
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card border border-border/80 text-amber-400">
             <Flame className="h-4 w-4" />
             <span>Active Days:</span>

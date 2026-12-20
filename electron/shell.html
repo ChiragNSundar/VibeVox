@@ -16,7 +16,8 @@
       body {
         margin: 0;
         padding: 0;
-        height: 44px;
+        width: 100%;
+        height: 100%;
         overflow: hidden;
         background: #1b1b1f;
         color: #f3f2ef;
@@ -32,12 +33,14 @@
         border-bottom: 1px solid #2c2c33;
         gap: 8px;
       }
-      .tabs {
+      .tabs,
+      .actions {
         display: flex;
         align-items: center;
         gap: 4px;
       }
-      .tab {
+      .tab,
+      .action-btn {
         appearance: none;
         border: 1px solid transparent;
         background: transparent;
@@ -45,32 +48,49 @@
         font-size: 12px;
         font-weight: 500;
         height: 30px;
-        padding: 0 12px;
+        padding: 0 11px;
         border-radius: 7px;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
         gap: 6px;
+        white-space: nowrap;
         transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
       }
-      .tab:hover {
+      .tab:hover,
+      .action-btn:hover {
         color: #f3f2ef;
         background: #26262c;
       }
-      .tab.active {
+      .tab.active,
+      .action-btn.active {
         color: #1f160c;
         background: #f2a65a;
         font-weight: 600;
       }
-      .tab .hint {
+      .action-btn {
+        border-color: #2e2e36;
+      }
+      .action-btn.ok {
+        border-color: #10b981;
+        color: #6ee7b7;
+        background: rgba(16, 185, 129, 0.14);
+      }
+      .action-btn.err {
+        border-color: #ef4444;
+        color: #fca5a5;
+        background: rgba(239, 68, 68, 0.12);
+      }
+      .hint {
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 10px;
         opacity: 0.65;
       }
-      .nav-controls {
-        display: flex;
-        align-items: center;
-        gap: 2px;
+      .sep {
+        width: 1px;
+        height: 18px;
+        background: #2c2c33;
+        margin: 0 4px;
       }
       .icon-btn {
         appearance: none;
@@ -91,29 +111,64 @@
         background: #26262c;
         color: #f3f2ef;
       }
+      /* Draggable split divider sitting in the gap between WebContentsViews */
+      .divider {
+        display: none;
+        position: fixed;
+        top: 44px;
+        bottom: 0;
+        width: 6px;
+        background: #2c2c33;
+        cursor: col-resize;
+        z-index: 20;
+        transition: background-color 120ms ease-out;
+      }
+      .divider:hover,
+      .divider.dragging {
+        background: #f2a65a;
+      }
     </style>
   </head>
   <body>
     <header class="bar">
       <nav class="tabs" aria-label="Workspace tabs" id="tabs"></nav>
-      <div class="nav-controls">
+      <div class="actions">
+        <button class="action-btn" id="copy-ctx" type="button" title="Copy enabled VibeVox Memory notes and VibeLyrics draft">
+          Copy Context
+        </button>
+        <button class="action-btn" id="split-toggle" type="button" title="Toggle split-screen (Ctrl+\)">
+          Split <span class="hint">Ctrl+\</span>
+        </button>
+        <span class="sep" aria-hidden="true"></span>
         <button class="icon-btn" id="back" type="button" title="Back" aria-label="Back">←</button>
         <button class="icon-btn" id="forward" type="button" title="Forward" aria-label="Forward">→</button>
-        <button class="icon-btn" id="reload" type="button" title="Reload tab" aria-label="Reload tab">↻</button>
+        <button class="icon-btn" id="reload" type="button" title="Reload active tab" aria-label="Reload tab">↻</button>
       </div>
     </header>
+    <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize split view"></div>
+
     <script>
       const api = window.vibevoxDesktop;
       const tabsEl = document.getElementById("tabs");
-      let activeId = "vibevox";
+      const splitBtn = document.getElementById("split-toggle");
+      const copyBtn = document.getElementById("copy-ctx");
+      const divider = document.getElementById("divider");
 
-      function renderTabs(tabs) {
+      let cachedTabs = [];
+      let state = { splitMode: false, splitRightTabId: "gemini", activeTabId: "vibevox", dividerLeft: 0, dividerWidth: 6 };
+      let dragging = false;
+
+      function renderTabs() {
         tabsEl.innerHTML = "";
-        tabs.forEach((tab, idx) => {
+        cachedTabs.forEach((tab, idx) => {
+          const isActive = state.splitMode
+            ? tab.id === "vibevox" || tab.id === state.splitRightTabId
+            : tab.id === state.activeTabId;
+
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "tab" + (tab.id === activeId ? " active" : "");
-          btn.setAttribute("aria-pressed", String(tab.id === activeId));
+          btn.className = "tab" + (isActive ? " active" : "");
+          btn.setAttribute("aria-pressed", String(isActive));
           btn.textContent = tab.label;
 
           const hint = document.createElement("span");
@@ -124,21 +179,69 @@
           btn.addEventListener("click", () => api.switchTab(tab.id));
           tabsEl.appendChild(btn);
         });
+
+        splitBtn.classList.toggle("active", Boolean(state.splitMode));
+        splitBtn.setAttribute("aria-pressed", String(Boolean(state.splitMode)));
+
+        if (state.splitMode && state.dividerLeft > 0) {
+          divider.style.display = "block";
+          divider.style.left = `${state.dividerLeft}px`;
+          divider.style.width = `${state.dividerWidth || 6}px`;
+        } else {
+          divider.style.display = "none";
+        }
       }
 
       if (api) {
-        let cachedTabs = [];
         api.getTabs().then((tabs) => {
           cachedTabs = tabs;
-          renderTabs(cachedTabs);
+          renderTabs();
         });
-        api.onActiveTab((id) => {
-          activeId = id;
-          renderTabs(cachedTabs);
+        api.onSplitState((next) => {
+          state = next;
+          renderTabs();
         });
+
+        splitBtn.addEventListener("click", () => api.toggleSplit());
         document.getElementById("back").addEventListener("click", () => api.goBack());
         document.getElementById("forward").addEventListener("click", () => api.goForward());
         document.getElementById("reload").addEventListener("click", () => api.reload());
+
+        let copyResetTimer = null;
+        copyBtn.addEventListener("click", async () => {
+          const res = await api.copyContext();
+          if (copyResetTimer) clearTimeout(copyResetTimer);
+          copyBtn.classList.remove("ok", "err");
+          if (res && res.ok) {
+            copyBtn.classList.add("ok");
+            copyBtn.textContent = `Copied (${res.notesCount} notes${res.hasDraft ? " + draft" : ""})`;
+          } else {
+            copyBtn.classList.add("err");
+            copyBtn.textContent = res?.error?.slice(0, 26) || "Nothing to copy";
+          }
+          copyResetTimer = setTimeout(() => {
+            copyBtn.classList.remove("ok", "err");
+            copyBtn.textContent = "Copy Context";
+          }, 2200);
+        });
+
+        divider.addEventListener("pointerdown", (e) => {
+          dragging = true;
+          divider.classList.add("dragging");
+          divider.setPointerCapture(e.pointerId);
+        });
+        window.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          const ratio = e.clientX / Math.max(1, window.innerWidth);
+          api.setSplitRatio(ratio);
+        });
+        const stopDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          divider.classList.remove("dragging");
+        };
+        window.addEventListener("pointerup", stopDrag);
+        window.addEventListener("pointercancel", stopDrag);
       }
     </script>
   </body>

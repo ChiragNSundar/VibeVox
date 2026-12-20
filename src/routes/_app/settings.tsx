@@ -80,8 +80,8 @@ function SettingsPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       <div>
-        <h1 className="font-display text-3xl font-semibold">Settings</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h1 className="font-display text-3xl font-semibold text-balance">Settings</h1>
+        <p className="text-sm text-muted-foreground mt-1 text-pretty">
           Configure your AI backend and grow your ghostwriter's style memory.
         </p>
       </div>
@@ -89,7 +89,7 @@ function SettingsPage() {
       {/* LLM Backend */}
       <Card className="p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Brain className="h-5 w-5 text-primary" />
+          <Brain className="h-5 w-5 text-primary" aria-hidden="true" />
           <h2 className="font-display text-lg font-semibold">AI Backend</h2>
         </div>
 

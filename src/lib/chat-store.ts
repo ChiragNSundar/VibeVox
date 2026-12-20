@@ -193,11 +193,74 @@ const BASE_SYSTEM_PROMPT =
   "and respect their voice without rewriting everything into generic clichés. " +
   "Keep replies focused, concrete, and formatted cleanly for a songwriter.";
 
-export function buildChatSystemPrompt(notes: MemoryNote[]): string {
+export type ChatContextBundle = {
+  notes: MemoryNote[];
+  scribbleDraft?: string;
+  track?: { title: string; lyrics?: string; bpm?: number } | null;
+  journalEntries?: { mood: string; content: string; tags?: string[] }[];
+};
+
+export function buildChatSystemPrompt(notes: MemoryNote[], extra?: Omit<ChatContextBundle, "notes">): string {
+  const parts: string[] = [BASE_SYSTEM_PROMPT];
+
   const active = notes.filter((n) => n.enabled && n.content.trim().length > 0);
-  if (active.length === 0) return BASE_SYSTEM_PROMPT;
-  const formatted = active
-    .map((n) => `- ${n.title}: ${n.content.trim()}`)
-    .join("\n");
-  return `${BASE_SYSTEM_PROMPT}\n\nPersistent Artist Memory & Notes (always keep in mind without making the user repeat them):\n${formatted}`;
+  if (active.length > 0) {
+    const formatted = active
+      .map((n) => `- ${n.title}: ${n.content.trim()}`)
+      .join("\n");
+    parts.push(`Persistent Artist Memory & Notes (always keep in mind without making the user repeat them):\n${formatted}`);
+  }
+
+  if (extra?.scribbleDraft?.trim()) {
+    parts.push(`Current VibeLyrics Draft:\n${extra.scribbleDraft.trim()}`);
+  }
+
+  if (extra?.track) {
+    const header = extra.track.bpm
+      ? `Attached Track: "${extra.track.title}" (${extra.track.bpm} BPM)`
+      : `Attached Track: "${extra.track.title}"`;
+    parts.push(extra.track.lyrics?.trim() ? `${header}\n${extra.track.lyrics.trim()}` : header);
+  }
+
+  if (extra?.journalEntries && extra.journalEntries.length > 0) {
+    const jLines = extra.journalEntries
+      .slice(0, 5)
+      .map((e) => `- [${e.mood}]${e.tags?.length ? ` (${e.tags.join(", ")})` : ""}: ${e.content.trim().slice(0, 320)}`)
+      .join("\n");
+    parts.push(`Recent Writer's Headspace (Journal):\n${jLines}`);
+  }
+
+  return parts.join("\n\n");
+}
+
+/**
+ * Formats a clean Markdown context pack suitable for pasting into web Gemini
+ * or ChatGPT (or injecting via Electron's 1-click Copy Context button).
+ */
+export function buildContextPackText(bundle: ChatContextBundle): string {
+  const sections: string[] = ["# VibeVox Studio Context"];
+  const active = bundle.notes.filter((n) => n.enabled && n.content.trim().length > 0);
+
+  if (active.length > 0) {
+    sections.push(
+      "## Artist Memory & Rules\n" +
+        active.map((n) => `- **${n.title}:** ${n.content.trim()}`).join("\n"),
+    );
+  }
+  if (bundle.scribbleDraft?.trim()) {
+    sections.push(`## Active VibeLyrics Draft\n${bundle.scribbleDraft.trim()}`);
+  }
+  if (bundle.track?.lyrics?.trim()) {
+    sections.push(`## Track: ${bundle.track.title}\n${bundle.track.lyrics.trim()}`);
+  }
+  if (bundle.journalEntries && bundle.journalEntries.length > 0) {
+    sections.push(
+      "## Recent Headspace Notes\n" +
+        bundle.journalEntries
+          .slice(0, 5)
+          .map((e) => `- [${e.mood}] ${e.content.trim().slice(0, 280)}`)
+          .join("\n"),
+    );
+  }
+  return sections.join("\n\n");
 }

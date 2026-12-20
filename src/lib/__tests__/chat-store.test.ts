@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   buildChatSystemPrompt,
+  buildContextPackText,
   createEmptyThread,
   deleteNote,
   deleteThread,
@@ -69,5 +70,33 @@ describe("chat-store", () => {
 
     await deleteNote(active.id);
     expect(await listNotes()).toHaveLength(1);
+  });
+
+  it("includes attached draft, track, and journal entries in system prompt and context pack", async () => {
+    const note = await saveNote({
+      title: "Tone",
+      content: "Raw, introspective, zero clichés.",
+      enabled: true,
+    });
+
+    const bundle = {
+      notes: [note],
+      scribbleDraft: "Late night rain on Indiranagar glass",
+      track: { title: "Midnight Drive", bpm: 92, lyrics: "Cruising through the haze" },
+      journalEntries: [{ mood: "Late Night", tags: ["focus"], content: "Feeling hungry to level up" }],
+    };
+
+    const sys = buildChatSystemPrompt(bundle.notes, bundle);
+    expect(sys).toContain("Raw, introspective, zero clichés.");
+    expect(sys).toContain("Indiranagar glass");
+    expect(sys).toContain("Midnight Drive");
+    expect(sys).toContain("92 BPM");
+    expect(sys).toContain("Late Night");
+
+    const pack = buildContextPackText(bundle);
+    expect(pack).toContain("# VibeVox Studio Context");
+    expect(pack).toContain("**Tone:**");
+    expect(pack).toContain("## Active VibeLyrics Draft");
+    expect(pack).toContain("## Track: Midnight Drive");
   });
 });
