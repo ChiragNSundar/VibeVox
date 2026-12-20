@@ -4,10 +4,19 @@
   <img src="https://img.shields.io/badge/Status-100%25%20Local--First-emerald?style=for-the-badge" alt="Local First" />
   <img src="https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react" alt="React 19" />
   <img src="https://img.shields.io/badge/TanStack-Start%20v1-orange?style=for-the-badge" alt="TanStack Start" />
-  <img src="https://img.shields.io/badge/Vite-7-purple?style=for-the-badge&logo=vite" alt="Vite 7" />
+  <img src="https://img.shields.io/badge/Vite-8-purple?style=for-the-badge&logo=vite" alt="Vite 8" />
   <img src="https://img.shields.io/badge/Tailwind-v4-cyan?style=for-the-badge&logo=tailwindcss" alt="Tailwind v4" />
-  <img src="https://img.shields.io/badge/Tests-180%20Passing-brightgreen?style=for-the-badge" alt="Tests" />
+  <img src="https://img.shields.io/badge/Tests-197%20Passing-brightgreen?style=for-the-badge" alt="Tests" />
+  <img src="https://img.shields.io/badge/Desktop-Windows%20Installer-f2a65a?style=for-the-badge" alt="Windows Installer" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License MIT" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/ChiragNSundar/VibeVox/releases/latest"><strong>⬇ Download VibeVox Studio for Windows (Setup.exe &amp; Portable)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="SECURITY.md"><strong>Security Policy</strong></a>
+  &nbsp;·&nbsp;
+  <a href="electron/README.md"><strong>Desktop Guide</strong></a>
 </p>
 
 An open-source, local-first studio workspace for vocalists, songwriters, and producers. **VibeVox** turns **raw vocal mumbles, hummed melodies, and freestyles** into Drake/Kendrick-tier polished lyrics, maps audio cadences in real-time, powers multi-level artistic RAG, and tracks your lyrical evolution—all running **100% offline** on your machine with zero cloud lock-in.
@@ -110,6 +119,42 @@ While cloud-based tools rely on remote APIs and monthly credits, **VibeVox** bri
 - **Sensory & Metaphor Synthesizer**: Concrete Bengaluru streetscapes (Majestic neon, filter coffee, Western Ghats petrichor) and DHH realism (Mumbai local train rattle, cutting chai, Kurla alleys).
 - **Zero-LLM Offline RAG Mode**: Even with no LLM connected, assembles rhythmic lines using POS grammars, style memory, and phonetics.
 - **Critic Council**: Multi-critic evaluation of pocket rhythm, wordplay quality, authenticity, and Indic poetics.
+
+### 8. 💬 AI Lyric Chat with Persistent Memory (`/chat`)
+- **Back-and-Forth Songwriting Threads**: Dedicated IndexedDB-backed chat tab (`src/lib/chat-store.ts`) for iterating on bars, concepts, and hooks with SSE streaming and a **Stop** button.
+- **Persistent Artist Memory & Rules**: Sidebar notes stay attached across conversations so you never have to re-explain your voice, style rules, or slang.
+- **Live Context Attach Bar**: Attach your active VibeLyrics draft, Journal mood entries, or Track lyrics in one click—or copy a formatted Markdown **Context Pack** to paste into web Gemini or ChatGPT.
+- **1-Click Actions**: Save standout lines, send bars to VibeLyrics, or copy formatted outputs straight from any reply.
+
+---
+
+## 🖥️ VibeVox Desktop App (Windows Installer & Auto-Update)
+
+Download the standalone Windows build from **[GitHub Releases](https://github.com/ChiragNSundar/VibeVox/releases/latest)**:
+- **`VibeVox-Setup-1.0.0.exe`** — NSIS installer (custom folder, Desktop & Start Menu shortcuts, uninstaller, automatic background updates)
+- **`VibeVox-Portable-1.0.0.exe`** — single-file portable executable (no installation required)
+
+### Desktop Highlights
+- **Zero External Setup**: Packaged builds bundle Nitro's `node-server` output and run it offline inside Electron's built-in Node runtime, bound strictly to `127.0.0.1` on an ephemeral port.
+- **Real Web AI Tabs in One Window**: Switch between **VibeVox** (`Ctrl+1`), **Gemini (web)** (`Ctrl+2`), and **ChatGPT (web)** (`Ctrl+3`) with isolated persistent login sessions (`persist:vibevox`, `persist:gemini`, `persist:chatgpt`).
+- **Split-Screen Studio (`Ctrl+\`)**: View VibeVox alongside Gemini or ChatGPT with a draggable divider and persisted split layout.
+- **1-Click Copy Context**: Grabs enabled VibeVox Memory notes and your active VibeLyrics draft straight to the clipboard for instant pasting.
+- **Built-in Auto-Updater**: Checks GitHub Releases automatically on launch and every 6 hours, verifies SHA-512 checksums via `latest.yml`, downloads updates silently in the background, and displays a **`Restart to update`** pill in the top bar.
+- **System Tray, Spellcheck & Polish**: Lazy tab loading for low startup RAM, window state persistence, native right-click spellcheck/edit menu, zoom shortcuts (`Ctrl++` / `Ctrl+-` / `Ctrl+0`), and quick tab switching from the tray.
+
+> **Windows SmartScreen note:** Unsigned community builds show *"Unknown publisher"* on first run (*More info → Run anyway*). Auto-updates remain SHA-512 verified via `latest.yml`.
+
+---
+
+## 🔒 Security
+
+VibeVox is hardened across both the desktop shell and web/SSR server — see **[SECURITY.md](SECURITY.md)** for full details:
+- Strict Electron sandboxing (`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, blocked `will-attach-webview`, disabled DevTools in packaged builds).
+- Per-tab navigation and OAuth popup allowlists, safe `http:`/`https:` external URL checks, and origin-scoped permission handlers (`electron/security.cjs`).
+- IPC sender frame validation (`shell.html` exact URL verification) and strict Content Security Policy.
+- Single-instance lock to prevent concurrent IndexedDB/OPFS writes.
+- Hardened HTTP response headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`) in `src/server.ts` and `public/_headers`.
+- Automated CI security & test workflow (`.github/workflows/security.yml`).
 
 ---
 
@@ -246,15 +291,32 @@ Explore the studios, creative instruments, and analytics dashboards inside **Vib
 
 ```
 VibeVox
+├── .github/workflows/
+│   ├── release.yml                     # Automated Windows installer build & GitHub Release publish
+│   └── security.yml                    # CI tests & npm audit workflow
+├── electron/                           # Hardened Electron desktop wrapper
+│   ├── main.cjs                        # Main shell, window state, tray, context menu, lazy tabs
+│   ├── preload.cjs                     # Minimal contextBridge API
+│   ├── security.cjs                    # URL/popup/permission allowlists & IPC sender checks
+│   ├── server-host.cjs                 # Embedded 127.0.0.1 Nitro node-server host
+│   ├── updater.cjs                     # electron-updater GitHub Releases auto-updater
+│   ├── shell.html                      # Top bar UI, split divider & update pill (strict CSP)
+│   ├── launch.mjs                      # Dev launcher (auto-starts Vite on :8080)
+│   ├── icon.ico / icon.png             # Desktop & taskbar app icons
+│   └── README.md                       # Desktop setup, build & release guide
 ├── graphify-out/                       # Graphify Knowledge Graph (HTML, JSON, Report)
 │   ├── graph.html                      # Interactive D3/WebGL architecture visualizer
 │   ├── graph.json                      # GraphRAG-ready graph dataset
 │   ├── GRAPH_REPORT.md                 # Complete god nodes & community report
 │   └── update_graph.py                 # Fast AST rebuild script
 ├── public/
+│   ├── _headers                        # Security headers for static/Cloudflare hosting
 │   ├── data/                           # Dictionaries (KEED 2018 Kannada, Hinglish rap)
+│   ├── icon.svg / favicon.ico / *.png  # Web & PWA icons
+│   ├── manifest.webmanifest            # PWA web app manifest
 │   └── screenshots/                    # Studio tour image assets
 ├── scripts/
+│   ├── build-desktop-web.mjs           # Builds Nitro node-server for desktop packaging
 │   └── build_dictionary_datasets.py    # Dictionary dataset compiler
 ├── src/
 │   ├── components/                     # Modular Studio Components
@@ -270,8 +332,10 @@ VibeVox
 │   │   └── RhymeLookup.tsx             # Datamuse & CMUdict rhyme explorer
 │   ├── hooks/                          # useShortcuts, useNotifications, useMobile
 │   ├── lib/                            # Core Algorithms & Local Intelligence
-│   │   ├── __tests__/                  # 28 Vitest test suites (180/180 passing)
+│   │   ├── __tests__/                  # 32 Vitest test suites (197/197 passing)
 │   │   │   ├── arsenal-and-stats.test.ts # Punchlines, hooks, and stats tests
+│   │   │   ├── chat-store.test.ts      # AI chat threads & persistent memory tests
+│   │   │   ├── electron-security.test.ts # Desktop URL/popup/permission/bounds security tests
 │   │   │   ├── multi-export.test.ts    # Multi-track batch export tests
 │   │   │   ├── journal.test.ts         # Journal storage and RAG recall tests
 │   │   │   ├── scribble-synthesizer.test.ts
@@ -279,6 +343,8 @@ VibeVox
 │   │   │   ├── dhh-technicalities.test.ts
 │   │   │   └── style-memory.merge.test.ts
 │   │   ├── cadence-flow.ts             # Matra calculation & stress pattern analysis
+│   │   ├── chat-client.ts              # SSE streaming chat client
+│   │   ├── chat-store.ts               # IndexedDB threads & persistent memory notes
 │   │   ├── cmudict-rhymes.ts           # Offline CMU phonetic dictionary
 │   │   ├── exports.ts                  # Single and multi-track export helpers (JSON, PDF, MD, TXT)
 │   │   ├── hook-engine.ts              # Anthemic chorus & chant builder
@@ -289,12 +355,14 @@ VibeVox
 │   │   ├── stats-analyzer.ts           # Local stats aggregation & evolution engine
 │   │   ├── style-memory.ts             # Persona & style memory store
 │   │   └── scribble-synthesizer.ts     # Scribble-to-song synthesis engine
+│   ├── server.ts                       # SSR wrapper with security headers
 │   └── routes/                         # TanStack Start File-Based Routes
-│       ├── __root.tsx                  # Root shell & SSR HTML metadata
+│       ├── __root.tsx                  # Root shell, icons, manifest & SSR metadata
 │       ├── _app.tsx                    # Shell layout with sticky nav & connection pill
 │       ├── _app/
 │       │   ├── library.tsx             # /library — Track library, batch selection & multi-export
 │       │   ├── scribble.tsx            # /scribble — VibeLyrics studio, inline rhyme dock & flow metronome
+│       │   ├── chat.tsx                # /chat — AI lyric chat with persistent memory & context bar
 │       │   ├── journal.tsx             # /journal — Writer's Headspace & emotional diary
 │       │   ├── stats.tsx               # /stats — Lyrical Evolution & Stats dashboard
 │       │   ├── brain.tsx               # /brain — Local style memory & vector indexer
@@ -306,6 +374,8 @@ VibeVox
 │       ├── index.tsx                   # / — Landing page
 │       └── onboarding.tsx              # /onboarding — First-time setup wizard
 ├── AGENTS.md                           # Comprehensive agent & IDE guide
+├── SECURITY.md                         # Security architecture & disclosure policy
+├── electron-builder.yml                # Windows NSIS/portable & GitHub Releases packaging config
 └── README.md
 ```
 
@@ -315,16 +385,22 @@ VibeVox
 
 ```bash
 # 1. Install dependencies
-bun install   # or: npm install
+npm install   # or: bun install
 
-# 2. Start development server (http://localhost:8080)
-bun dev       # or: npm run dev
+# 2. Start web development server (http://localhost:8080)
+npm run dev   # or: bun dev
 
-# 3. Run full unit test suite (180 tests across 28 files)
+# 3. Run full unit test suite (197 tests across 32 files)
 npm test      # or: npx vitest run
 
-# 4. Production build
+# 4. Production web build
 npm run build
+
+# 5. Launch desktop app in dev mode (with Gemini & ChatGPT web tabs)
+npm run desktop
+
+# 6. Build standalone Windows installers (outputs to release/)
+npm run dist:win
 ```
 
 ---

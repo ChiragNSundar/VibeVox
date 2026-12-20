@@ -16,9 +16,10 @@ picks up this codebase after `git clone`.
 
 ## Stack
 
-- **TanStack Start v1** (React 19, Vite 7) — file-based routing under `src/routes/`.
+- **TanStack Start v1** (React 19, Vite 8) — file-based routing under `src/routes/`.
 - **Tailwind v4** via `src/styles.css` (native `@theme`, no `tailwind.config.js`).
-- **Bun** as package manager and runtime. `npm`/`pnpm` also work.
+- **Desktop Wrapper** — Electron (`electron/`) with embedded Nitro `node-server` runtime and `electron-updater` GitHub Releases auto-updates.
+- **npm** (`package-lock.json` is committed and used by CI); `bun` / `pnpm` also work.
 - **Cloud Backend (Supabase)** is optional. The app can run 100% locally.
 
 ## Quickstart
@@ -120,10 +121,24 @@ assumed context.
 Every result is cached in IndexedDB (`chat` namespace) keyed by
 provider + endpoint + word, so second lookups are instant and offline-safe.
 
+## Desktop App, Security & Releases
+
+- `electron/main.cjs` — hardened Electron shell (single-instance lock, lazy Gemini/ChatGPT web tabs, split-screen, system tray, spellcheck context menu, window state persistence).
+- `electron/security.cjs` — shared URL, OAuth popup, permission allowlists, and IPC sender checks (unit-tested in `src/lib/__tests__/electron-security.test.ts`).
+- `electron/server-host.cjs` — runs Nitro's `node-server` output strictly on `127.0.0.1` (ephemeral port) in packaged builds.
+- `electron/updater.cjs` — `electron-updater` GitHub Releases auto-updater with SHA-512 verification via `latest.yml`.
+- `scripts/build-desktop-web.mjs` — sets `VIBEVOX_DESKTOP_BUILD=1` so `vite.config.ts` compiles Nitro with `preset: "node-server"` without affecting web/Cloudflare builds.
+- `electron-builder.yml` — produces Windows NSIS `VibeVox-Setup-<version>.exe` and `VibeVox-Portable-<version>.exe`.
+- `.github/workflows/release.yml` — publishes GitHub Releases automatically when pushing a `v*` tag.
+- `.github/workflows/security.yml` — runs Vitest and `npm audit --omit=dev --audit-level=high` on pushes/PRs to `main`.
+- `SECURITY.md` — full security model, HTTP headers (`src/server.ts`, `public/_headers`), and vulnerability disclosure.
+
 ## Architecture Landmarks
 
-- `src/routes/__root.tsx` — shell + head metadata (SSR-safe).
-- `src/routes/_app/*` — authenticated app surface (studio, library, live, scribble).
+- `src/routes/__root.tsx` — shell, app icons, PWA manifest, and head metadata (SSR-safe).
+- `src/routes/_app/*` — app surface (studio, library, live, scribble, chat, journal, stats).
+- `src/server.ts` — SSR wrapper adding hardened HTTP security headers.
+- `src/lib/chat-store.ts` + `src/lib/chat-client.ts` — IndexedDB lyric chat threads, persistent Memory notes, and SSE streaming client.
 - `src/components/ui/multi-select.tsx` — reusable multi-select combobox with keyboard navigation.
 - `src/components/scribble/*` — VibeLyrics studio instruments (FlowMetronomeBar, InlineRhymeDock, ScribbleResultView).
 - `src/lib/aesthetic-export.ts` — dark-mode decorative PDF and Word (.doc) sheet export engine.
@@ -162,9 +177,9 @@ The codebase has a persistent AST knowledge graph with Louvain community detecti
 - The dev server listens on port `8080`. Add
   `"portsAttributes": { "8080": { "onAutoForward": "notify" } }` to a
   devcontainer if you build one.
-- Bun is preferred; the `bun.lock` is authoritative. `npm ci` also works
-  from `package-lock.json` but will be slower.
-- Tests use Vitest + jsdom; run via `npm test` or `bunx vitest run`.
+- `package-lock.json` is committed and authoritative for CI (`npm ci`). `bun.lock` is gitignored.
+- Tests use Vitest + jsdom; run via `npm test` (on Windows, invoke from canonical uppercase drive path `E:\GitHub\VibeVox` to avoid duplicate runner instances).
+- Desktop packaging: `npm run dist:win` builds local installers into `release/` (gitignored).
 - Never run `tsc --noEmit` manually — the build harness uses `tsgo`.
 
 ## RhymeWave
