@@ -19,6 +19,7 @@ import {
   Download,
   FileText,
   Search,
+  MessageSquare,
 } from "lucide-react";
 
 interface CommandPaletteProps {
@@ -29,6 +30,7 @@ interface CommandPaletteProps {
 const NAV_COMMANDS = [
   { to: "/library", icon: Library, label: "Library" },
   { to: "/scribble", icon: Sparkles, label: "VibeLyrics" },
+  { to: "/chat", icon: MessageSquare, label: "Chat" },
   { to: "/journal", icon: BookOpen, label: "Journal" },
   { to: "/stats", icon: BarChart3, label: "Stats" },
   { to: "/brain", icon: Brain, label: "Brain" },

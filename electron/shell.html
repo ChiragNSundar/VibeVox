@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline';"
+    />
+    <title>VibeVox Studio</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 44px;
+        overflow: hidden;
+        background: #1b1b1f;
+        color: #f3f2ef;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        user-select: none;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 44px;
+        padding: 0 10px;
+        border-bottom: 1px solid #2c2c33;
+        gap: 8px;
+      }
+      .tabs {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .tab {
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #a4a199;
+        font-size: 12px;
+        font-weight: 500;
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 7px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+      }
+      .tab:hover {
+        color: #f3f2ef;
+        background: #26262c;
+      }
+      .tab.active {
+        color: #1f160c;
+        background: #f2a65a;
+        font-weight: 600;
+      }
+      .tab .hint {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10px;
+        opacity: 0.65;
+      }
+      .nav-controls {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .icon-btn {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: #a4a199;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 140ms ease-out, color 140ms ease-out;
+      }
+      .icon-btn:hover {
+        background: #26262c;
+        color: #f3f2ef;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <nav class="tabs" aria-label="Workspace tabs" id="tabs"></nav>
+      <div class="nav-controls">
+        <button class="icon-btn" id="back" type="button" title="Back" aria-label="Back">←</button>
+        <button class="icon-btn" id="forward" type="button" title="Forward" aria-label="Forward">→</button>
+        <button class="icon-btn" id="reload" type="button" title="Reload tab" aria-label="Reload tab">↻</button>
+      </div>
+    </header>
+    <script>
+      const api = window.vibevoxDesktop;
+      const tabsEl = document.getElementById("tabs");
+      let activeId = "vibevox";
+
+      function renderTabs(tabs) {
+        tabsEl.innerHTML = "";
+        tabs.forEach((tab, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tab" + (tab.id === activeId ? " active" : "");
+          btn.setAttribute("aria-pressed", String(tab.id === activeId));
+          btn.textContent = tab.label;
+
+          const hint = document.createElement("span");
+          hint.className = "hint";
+          hint.textContent = `Ctrl+${idx + 1}`;
+          btn.appendChild(hint);
+
+          btn.addEventListener("click", () => api.switchTab(tab.id));
+          tabsEl.appendChild(btn);
+        });
+      }
+
+      if (api) {
+        let cachedTabs = [];
+        api.getTabs().then((tabs) => {
+          cachedTabs = tabs;
+          renderTabs(cachedTabs);
+        });
+        api.onActiveTab((id) => {
+          activeId = id;
+          renderTabs(cachedTabs);
+        });
+        document.getElementById("back").addEventListener("click", () => api.goBack());
+        document.getElementById("forward").addEventListener("click", () => api.goForward());
+        document.getElementById("reload").addEventListener("click", () => api.reload());
+      }
+    </script>
+  </body>
+</html>

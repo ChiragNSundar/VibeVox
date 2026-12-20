@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Mic, Library as LibraryIcon, Plus, Settings as SettingsIcon,
-  Cpu, Fingerprint as FingerprintIcon, Radio, Menu, X, Brain as BrainIcon, PenLine as ScribbleIcon, Sparkles, BookOpen, BarChart3, Search,
+  Cpu, Fingerprint as FingerprintIcon, Radio, Menu, X, Brain as BrainIcon, PenLine as ScribbleIcon, Sparkles, BookOpen, BarChart3, Search, MessageSquare,
 } from "lucide-react";
 import { LocalStatusPill } from "@/components/LocalStatusPill";
 import { KeyboardShortcutsOverlay } from "@/components/KeyboardShortcutsOverlay";
@@ -19,6 +19,7 @@ export const Route = createFileRoute("/_app")({
 const NAV_ITEMS = [
   { to: "/library",    icon: LibraryIcon,      label: "Library" },
   { to: "/scribble",   icon: Sparkles,         label: "VibeLyrics", badge: "NEW" },
+  { to: "/chat",       icon: MessageSquare,    label: "Chat" },
   { to: "/journal",    icon: BookOpen,         label: "Journal" },
   { to: "/stats",      icon: BarChart3,        label: "Stats" },
   { to: "/brain",      icon: BrainIcon,        label: "Brain" },

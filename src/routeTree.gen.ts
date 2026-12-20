@@ -21,6 +21,7 @@ import { Route as AppLiveRouteImport } from './routes/_app/live'
 import { Route as AppLibraryRouteImport } from './routes/_app/library'
 import { Route as AppJournalRouteImport } from './routes/_app/journal'
 import { Route as AppConnectRouteImport } from './routes/_app/connect'
+import { Route as AppChatRouteImport } from './routes/_app/chat'
 import { Route as AppBrainRouteImport } from './routes/_app/brain'
 import { Route as AppTrackIdRouteImport } from './routes/_app/track.$id'
 
@@ -83,6 +84,11 @@ const AppConnectRoute = AppConnectRouteImport.update({
   path: '/connect',
   getParentRoute: () => AppRoute,
 } as any)
+const AppChatRoute = AppChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBrainRoute = AppBrainRouteImport.update({
   id: '/brain',
   path: '/brain',
@@ -97,6 +103,7 @@ const AppTrackIdRoute = AppTrackIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/brain': typeof AppBrainRoute
+  '/chat': typeof AppChatRoute
   '/connect': typeof AppConnectRoute
   '/journal': typeof AppJournalRoute
   '/library': typeof AppLibraryRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/brain': typeof AppBrainRoute
+  '/chat': typeof AppChatRoute
   '/connect': typeof AppConnectRoute
   '/journal': typeof AppJournalRoute
   '/library': typeof AppLibraryRoute
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/_app/brain': typeof AppBrainRoute
+  '/_app/chat': typeof AppChatRoute
   '/_app/connect': typeof AppConnectRoute
   '/_app/journal': typeof AppJournalRoute
   '/_app/library': typeof AppLibraryRoute
@@ -146,6 +155,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/brain'
+    | '/chat'
     | '/connect'
     | '/journal'
     | '/library'
@@ -161,6 +171,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/brain'
+    | '/chat'
     | '/connect'
     | '/journal'
     | '/library'
@@ -177,6 +188,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/_app/brain'
+    | '/_app/chat'
     | '/_app/connect'
     | '/_app/journal'
     | '/_app/library'
@@ -281,6 +293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConnectRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/chat': {
+      id: '/_app/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof AppChatRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/brain': {
       id: '/_app/brain'
       path: '/brain'
@@ -300,6 +319,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppBrainRoute: typeof AppBrainRoute
+  AppChatRoute: typeof AppChatRoute
   AppConnectRoute: typeof AppConnectRoute
   AppJournalRoute: typeof AppJournalRoute
   AppLibraryRoute: typeof AppLibraryRoute
@@ -315,6 +335,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppBrainRoute: AppBrainRoute,
+  AppChatRoute: AppChatRoute,
   AppConnectRoute: AppConnectRoute,
   AppJournalRoute: AppJournalRoute,
   AppLibraryRoute: AppLibraryRoute,
