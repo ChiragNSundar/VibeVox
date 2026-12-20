@@ -21,7 +21,7 @@ import {
 import {
   TooltipProvider,
 } from "@/components/ui/tooltip";
-import { Loader2, RefreshCw, Trash2, ChevronDown, Sliders, BookOpen, Zap } from "lucide-react";
+import { Loader2, RefreshCw, Trash2, ChevronDown, Sliders, BookOpen, Zap, History } from "lucide-react";
 import { toast } from "sonner";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { addToStyleMemory, sampleStyleExamples, addBurnedPhrasesFromBars, loadBurnedPhrases, loadBurnedVowels } from "@/lib/style-memory";
@@ -44,6 +44,8 @@ import { BulkRewriteBar, type BulkOpts, DEFAULT_BULK_OPTS } from "@/components/t
 import { RhymeLookup } from "@/components/RhymeLookup";
 import { JournalDrawer } from "@/components/journal";
 import { StudioArsenalDrawer } from "@/components/studio-arsenal";
+import { SnapshotHistoryDrawer } from "@/components/SnapshotHistoryDrawer";
+import { saveSnapshot, listSnapshots } from "@/lib/snapshots";
 import { highlightLyrics, getStanzaRhymeScheme, type RhymeVisionMode } from "@/lib/rhyme-highlighter";
 import { getLineStressAnalysis } from "@/lib/cadence-flow";
 import { scoreComplexity, detectSemanticDrift } from "@/lib/diagnostics";
@@ -199,6 +201,8 @@ function TrackPage() {
   const [selectedBars, setSelectedBars] = useState<Set<number>>(new Set());
   const [journalDrawerOpen, setJournalDrawerOpen] = useState(false);
   const [arsenalOpen, setArsenalOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [snapshotCount, setSnapshotCount] = useState(0);
   const [bulkPending, setBulkPending] = useState<Set<number>>(() => new Set());
   const [bulkRunning, setBulkRunning] = useState(false);
   const [bulkOpts, setBulkOpts] = useState<BulkOpts>(initialBulk.bulkOpts);
@@ -1117,6 +1121,59 @@ function TrackPage() {
     );
   }
 
+  useEffect(() => {
+    setSnapshotCount(listSnapshots(`track:${id}`).length);
+  }, [id]);
+
+  const currentTrackText = useMemo(() => {
+    if (!lyrics) return "";
+    return lyrics.sections
+      .map((s) => `[${s.type}]\n${s.lines.join("\n")}`)
+      .join("\n\n");
+  }, [lyrics]);
+
+  const handleRestoreTrackSnapshot = useCallback(
+    async (content: string) => {
+      if (!lyrics) return;
+      const blocks = content.split(/\r?\n\s*\r?\n/);
+      const sections: { type: string; lines: string[] }[] = [];
+      for (const block of blocks) {
+        const rawLines = block.split(/\r?\n/).map((l) => l.trimEnd());
+        if (!rawLines.some((l) => l.trim())) continue;
+        const headerMatch = rawLines[0].trim().match(/^\[(.+)\]$/);
+        if (headerMatch) {
+          sections.push({
+            type: headerMatch[1].trim(),
+            lines: rawLines.slice(1).filter((l) => l.trim().length > 0),
+          });
+        } else {
+          sections.push({
+            type: "Verse",
+            lines: rawLines.filter((l) => l.trim().length > 0),
+          });
+        }
+      }
+      if (sections.length === 0) return;
+      const nextLyrics = { ...lyrics, sections };
+      if (isLocalTrack) {
+        const updatedTrack = getUpdatedLocalTrack(nextLyrics);
+        await putLocalTrack(updatedTrack);
+        qc.invalidateQueries({ queryKey: ["local-track", id] });
+      } else {
+        const nextFlat = sections.flatMap((s) => s.lines);
+        for (let i = 0; i < Math.min(nextFlat.length, flatLines.length); i++) {
+          if (nextFlat[i] !== flatLines[i]) {
+            await updateFn({ data: { deviceId: getDeviceId(), trackId: id, barIndex: i, text: nextFlat[i] } });
+          }
+        }
+        qc.invalidateQueries({ queryKey: ["track", id] });
+      }
+      setSnapshotCount(listSnapshots(`track:${id}`).length);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lyrics, isLocalTrack, id, flatLines],
+  );
+
   let cursor = 0;
 
   return (
@@ -1152,7 +1209,27 @@ function TrackPage() {
             </Button>
             <Button
               variant="outline" size="sm"
-              onClick={() => regenerate()}
+              onClick={() => setHistoryOpen(true)}
+              className="gap-1.5 text-xs cursor-pointer"
+              title="Open Version History & Snapshots"
+            >
+              <History className="h-4 w-4 text-primary" aria-hidden="true" />
+              History
+              {snapshotCount > 0 && (
+                <span className="text-[10px] font-mono px-1 rounded bg-primary/15 text-primary">
+                  {snapshotCount}
+                </span>
+              )}
+            </Button>
+            <Button
+              variant="outline" size="sm"
+              onClick={() => {
+                if (currentTrackText.trim()) {
+                  saveSnapshot(`track:${id}`, currentTrackText, { label: "Before regenerate", auto: true });
+                  setSnapshotCount(listSnapshots(`track:${id}`).length);
+                }
+                regenerate();
+              }}
               disabled={busy || isProcessing || !((trackData as any)?.transcript || (trackData as any)?.raw_transcript)}
             >
               <RefreshCw className="h-4 w-4 mr-1.5" aria-hidden="true" /> Regenerate
@@ -1367,6 +1444,16 @@ function TrackPage() {
           open={arsenalOpen}
           onOpenChange={setArsenalOpen}
           recentLines={flatLines}
+        />
+
+        <SnapshotHistoryDrawer
+          open={historyOpen}
+          onOpenChange={setHistoryOpen}
+          docKey={`track:${id}`}
+          docTitle={lyrics?.title || (trackData as any)?.title || "Track"}
+          currentContent={currentTrackText}
+          onCountChange={setSnapshotCount}
+          onRestore={handleRestoreTrackSnapshot}
         />
       </div>
     </TooltipProvider>

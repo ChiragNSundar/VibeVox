@@ -28,6 +28,7 @@ import { CachePanel } from "@/components/CachePanel";
 import { isLocalOnly, setLocalOnly, estimateStorage } from "@/lib/local-store";
 import { StyleTrainingPanel } from "@/components/settings/StyleTrainingPanel";
 import { StyleMemoryPanel } from "@/components/settings/StyleMemoryPanel";
+import { BackupRestorePanel } from "@/components/settings/BackupRestorePanel";
 
 export const Route = createFileRoute("/_app/settings")({
   head: () => ({ meta: [{ title: "Settings · VibeVox" }] }),
@@ -212,6 +213,8 @@ function SettingsPage() {
           <p>Storage used: {(storageEstimate.usedBytes / 1024 / 1024).toFixed(1)} MB / {(storageEstimate.quotaBytes / 1024 / 1024).toFixed(0)} MB</p>
         </div>
       </Card>
+
+      <BackupRestorePanel />
 
       <CachePanel />
 

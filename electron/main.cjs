@@ -10,6 +10,7 @@
 
 const path = require("node:path");
 const fs = require("node:fs");
+const http = require("node:http");
 const {
   app,
   BrowserWindow,
@@ -69,10 +70,40 @@ let activeTabId = "vibevox";
 let splitMode = false;
 let splitRightTabId = "gemini";
 let splitRatio = 0.5;
+let lastAiStatus = { lmStudio: false, ollama: false, whisper: false, checkedAt: 0 };
 /** @type {Map<string, any>} */
 const views = new Map();
 /** @type {Set<string>} */
 const loadedTabs = new Set();
+
+function probeLoopbackHttp(port, pathname, timeoutMs = 1200) {
+  return new Promise((resolve) => {
+    const req = http.request(
+      { host: "127.0.0.1", port, path: pathname, method: "GET", timeout: timeoutMs },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode >= 200 && res.statusCode < 500);
+      },
+    );
+    req.on("timeout", () => {
+      req.destroy();
+      resolve(false);
+    });
+    req.on("error", () => resolve(false));
+    req.end();
+  });
+}
+
+async function probeLocalServices() {
+  const [lmStudio, ollama, whisper] = await Promise.all([
+    probeLoopbackHttp(1234, "/v1/models"),
+    probeLoopbackHttp(11434, "/api/tags"),
+    probeLoopbackHttp(9000, "/health"),
+  ]);
+  lastAiStatus = { lmStudio, ollama, whisper, checkedAt: Date.now() };
+  sendToShell("ai:status", lastAiStatus);
+  return lastAiStatus;
+}
 
 function getTabs() {
   return [
@@ -528,6 +559,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     show: false,
+    frame: false,
     backgroundColor: "#1b1b1f",
     title: "VibeVox Studio",
     icon: ICON_PATH,
@@ -586,12 +618,20 @@ function createWindow() {
     scheduleSaveWindowState();
   });
   mainWindow.on("move", scheduleSaveWindowState);
-  mainWindow.on("maximize", scheduleSaveWindowState);
-  mainWindow.on("unmaximize", scheduleSaveWindowState);
+  mainWindow.on("maximize", () => {
+    sendToShell("window:maximized", true);
+    scheduleSaveWindowState();
+  });
+  mainWindow.on("unmaximize", () => {
+    sendToShell("window:maximized", false);
+    scheduleSaveWindowState();
+  });
 
   mainWindow.webContents.once("did-finish-load", () => {
     layoutViews();
     sendToShell("updater:state", getUpdaterState());
+    sendToShell("window:maximized", mainWindow.isMaximized());
+    sendToShell("ai:status", lastAiStatus);
   });
 
   mainWindow.on("closed", () => {
@@ -677,6 +717,46 @@ function registerIpcHandlers() {
     isQuitting = true;
     return quitAndInstallUpdate();
   });
+
+  ipcMain.on("window:minimize", (event) => {
+    if (!verify(event) || !mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.minimize();
+  });
+
+  ipcMain.on("window:toggleMaximize", (event) => {
+    if (!verify(event) || !mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMaximized()) mainWindow.unmaximize();
+    else mainWindow.maximize();
+  });
+
+  ipcMain.on("window:close", (event) => {
+    if (!verify(event) || !mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.close();
+  });
+
+  ipcMain.handle("window:isMaximized", (event) => {
+    if (!verify(event) || !mainWindow || mainWindow.isDestroyed()) return false;
+    return mainWindow.isMaximized();
+  });
+
+  ipcMain.handle("ai:getStatus", (event) => {
+    if (!verify(event)) return lastAiStatus;
+    return lastAiStatus;
+  });
+
+  ipcMain.handle("ai:refreshStatus", (event) => {
+    if (!verify(event)) return lastAiStatus;
+    return probeLocalServices();
+  });
+
+  ipcMain.on("tabs:openConnect", (event) => {
+    if (!verify(event)) return;
+    setActiveTab("vibevox");
+    const vibeView = views.get("vibevox");
+    if (vibeView) {
+      vibeView.webContents.loadURL(`${vibevoxBaseUrl.replace(/\/+$/, "")}/connect`).catch(() => {});
+    }
+  });
 }
 
 // Never bypass TLS certificate errors anywhere in the desktop app.
@@ -722,6 +802,10 @@ app.whenReady().then(async () => {
   initAutoUpdater((state) => {
     sendToShell("updater:state", state);
   });
+
+  // Probe local AI / Whisper ports cleanly without GPU inference.
+  setTimeout(() => probeLocalServices(), 1500);
+  setInterval(() => probeLocalServices(), 30_000).unref?.();
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

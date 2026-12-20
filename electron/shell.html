@@ -29,16 +29,29 @@
         align-items: center;
         justify-content: space-between;
         height: 44px;
-        padding: 0 10px;
+        padding: 0 0 0 10px;
         border-bottom: 1px solid #2c2c33;
         gap: 8px;
+        -webkit-app-region: drag;
       }
       .left,
       .tabs,
-      .actions {
+      .actions,
+      .win-controls {
         display: flex;
         align-items: center;
         gap: 4px;
+      }
+      .no-drag,
+      button,
+      .tab,
+      .action-btn,
+      .icon-btn,
+      .win-btn,
+      .ai-pill,
+      .update-btn,
+      .ver {
+        -webkit-app-region: no-drag;
       }
       .brand-icon {
         width: 22px;
@@ -55,8 +68,8 @@
         color: #a4a199;
         font-size: 12px;
         font-weight: 500;
-        height: 30px;
-        padding: 0 11px;
+        height: 28px;
+        padding: 0 10px;
         border-radius: 7px;
         cursor: pointer;
         display: inline-flex;
@@ -89,6 +102,50 @@
         color: #fca5a5;
         background: rgba(239, 68, 68, 0.12);
       }
+      .ai-pill {
+        appearance: none;
+        border: 1px solid #2e2e36;
+        background: #212127;
+        color: #a4a199;
+        font-size: 11px;
+        font-weight: 500;
+        height: 26px;
+        padding: 0 8px;
+        border-radius: 999px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+        transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+      }
+      .ai-pill:hover {
+        color: #f3f2ef;
+        background: #2a2a32;
+      }
+      .ai-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #6b7280;
+        flex-shrink: 0;
+      }
+      .ai-pill.ready .ai-dot {
+        background: #10b981;
+        box-shadow: 0 0 6px rgba(16, 185, 129, 0.7);
+      }
+      .ai-pill.ready {
+        border-color: rgba(16, 185, 129, 0.35);
+        color: #a7f3d0;
+      }
+      .ai-pill.partial .ai-dot {
+        background: #f2a65a;
+        box-shadow: 0 0 6px rgba(242, 166, 90, 0.65);
+      }
+      .ai-pill.partial {
+        border-color: rgba(242, 166, 90, 0.35);
+        color: #fde68a;
+      }
       .update-btn {
         display: none;
         appearance: none;
@@ -102,7 +159,6 @@
         border-radius: 999px;
         cursor: pointer;
         white-space: nowrap;
-        transition: background-color 140ms ease-out, color 140ms ease-out;
       }
       .update-btn.ready {
         display: inline-flex;
@@ -139,18 +195,18 @@
         width: 1px;
         height: 18px;
         background: #2c2c33;
-        margin: 0 4px;
+        margin: 0 3px;
       }
       .icon-btn {
         appearance: none;
         border: none;
         background: transparent;
         color: #a4a199;
-        width: 28px;
-        height: 28px;
+        width: 26px;
+        height: 26px;
         border-radius: 6px;
         cursor: pointer;
-        font-size: 14px;
+        font-size: 13px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -159,6 +215,33 @@
       .icon-btn:hover {
         background: #26262c;
         color: #f3f2ef;
+      }
+      .win-controls {
+        gap: 0;
+        height: 44px;
+        margin-left: 2px;
+      }
+      .win-btn {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: #a4a199;
+        width: 44px;
+        height: 43px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 12px;
+        transition: background-color 120ms ease-out, color 120ms ease-out;
+      }
+      .win-btn:hover {
+        background: #2b2b33;
+        color: #f3f2ef;
+      }
+      .win-btn.close:hover {
+        background: #e11d48;
+        color: #ffffff;
       }
       .divider {
         display: none;
@@ -178,12 +261,16 @@
     </style>
   </head>
   <body>
-    <header class="bar">
+    <header class="bar" id="titlebar">
       <div class="left">
         <img class="brand-icon" src="./icon.png" alt="" width="22" height="22" />
         <nav class="tabs" aria-label="Workspace tabs" id="tabs"></nav>
       </div>
       <div class="actions">
+        <button class="ai-pill" id="ai-pill" type="button" title="Checking local AI & Whisper servers…">
+          <span class="ai-dot" aria-hidden="true"></span>
+          <span id="ai-label">Offline RAG</span>
+        </button>
         <button class="update-btn" id="update-btn" type="button" title="Update status"></button>
         <button class="ver" id="ver-btn" type="button" title="Click to check for updates"></button>
         <button class="action-btn" id="copy-ctx" type="button" title="Copy enabled VibeVox Memory notes and VibeLyrics draft">
@@ -196,17 +283,26 @@
         <button class="icon-btn" id="back" type="button" title="Back" aria-label="Back">←</button>
         <button class="icon-btn" id="forward" type="button" title="Forward" aria-label="Forward">→</button>
         <button class="icon-btn" id="reload" type="button" title="Reload active tab (Ctrl+R)" aria-label="Reload tab">↻</button>
+        <div class="win-controls" aria-label="Window controls">
+          <button class="win-btn" id="win-min" type="button" title="Minimize" aria-label="Minimize">—</button>
+          <button class="win-btn" id="win-max" type="button" title="Maximize" aria-label="Maximize">□</button>
+          <button class="win-btn close" id="win-close" type="button" title="Close" aria-label="Close">✕</button>
+        </div>
       </div>
     </header>
     <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize split view"></div>
 
     <script>
       const api = window.vibevoxDesktop;
+      const titlebar = document.getElementById("titlebar");
       const tabsEl = document.getElementById("tabs");
       const splitBtn = document.getElementById("split-toggle");
       const copyBtn = document.getElementById("copy-ctx");
+      const aiPill = document.getElementById("ai-pill");
+      const aiLabel = document.getElementById("ai-label");
       const updateBtn = document.getElementById("update-btn");
       const verBtn = document.getElementById("ver-btn");
+      const maxBtn = document.getElementById("win-max");
       const divider = document.getElementById("divider");
 
       let cachedTabs = [];
@@ -265,6 +361,41 @@
         }
       }
 
+      function renderAiStatus(status) {
+        const s = status || { lmStudio: false, ollama: false, whisper: false };
+        const hasLlm = Boolean(s.lmStudio || s.ollama);
+        const hasWhisper = Boolean(s.whisper);
+        aiPill.classList.remove("ready", "partial");
+
+        const parts = [];
+        if (s.lmStudio) parts.push("LM Studio :1234");
+        if (s.ollama) parts.push("Ollama :11434");
+        if (s.whisper) parts.push("Whisper :9000");
+
+        if (hasLlm && hasWhisper) {
+          aiPill.classList.add("ready");
+          aiLabel.textContent = "Local AI + STT";
+          aiPill.title = `Connected: ${parts.join(" · ")} — click to manage`;
+        } else if (hasLlm) {
+          aiPill.classList.add("partial");
+          aiLabel.textContent = s.lmStudio ? "LM Studio" : "Ollama";
+          aiPill.title = `Connected: ${parts.join(" · ")} (Whisper offline) — click to manage`;
+        } else if (hasWhisper) {
+          aiPill.classList.add("partial");
+          aiLabel.textContent = "Whisper Ready";
+          aiPill.title = "Whisper :9000 online (LLM offline — using RAG fallback) — click to manage";
+        } else {
+          aiLabel.textContent = "Offline RAG";
+          aiPill.title = "No local LLM/Whisper detected (:1234/:11434/:9000) — click to connect";
+        }
+      }
+
+      function renderMaxIcon(isMax) {
+        maxBtn.textContent = isMax ? "❐" : "□";
+        maxBtn.title = isMax ? "Restore" : "Maximize";
+        maxBtn.setAttribute("aria-label", isMax ? "Restore" : "Maximize");
+      }
+
       if (api) {
         api.getTabs().then((tabs) => {
           cachedTabs = tabs;
@@ -274,11 +405,21 @@
           if (v) verBtn.textContent = `v${v}`;
         });
         api.getUpdaterState().then(renderUpdater);
+        api.getAiStatus().then(renderAiStatus);
+        api.isMaximized().then(renderMaxIcon);
+
         api.onSplitState((next) => {
           state = next;
           renderTabs();
         });
         api.onUpdaterState(renderUpdater);
+        api.onAiStatus(renderAiStatus);
+        api.onMaximized(renderMaxIcon);
+
+        aiPill.addEventListener("click", () => {
+          api.refreshAiStatus();
+          api.openConnect();
+        });
 
         updateBtn.addEventListener("click", () => {
           if (updaterState.status === "downloaded") {
@@ -299,6 +440,13 @@
         document.getElementById("back").addEventListener("click", () => api.goBack());
         document.getElementById("forward").addEventListener("click", () => api.goForward());
         document.getElementById("reload").addEventListener("click", () => api.reload());
+        document.getElementById("win-min").addEventListener("click", () => api.minimizeWindow());
+        maxBtn.addEventListener("click", () => api.toggleMaximizeWindow());
+        document.getElementById("win-close").addEventListener("click", () => api.closeWindow());
+
+        titlebar.addEventListener("dblclick", (e) => {
+          if (e.target === titlebar) api.toggleMaximizeWindow();
+        });
 
         let copyResetTimer = null;
         copyBtn.addEventListener("click", async () => {

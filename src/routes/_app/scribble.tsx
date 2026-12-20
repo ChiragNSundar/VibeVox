@@ -20,6 +20,7 @@ import {
   FileText,
   Plus,
   Loader2,
+  History,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -48,6 +49,9 @@ import {
 } from "@/components/scribble";
 import { JournalDrawer } from "@/components/journal";
 import { StudioArsenalDrawer } from "@/components/studio-arsenal";
+import { SnapshotHistoryDrawer } from "@/components/SnapshotHistoryDrawer";
+import { LineActionToolbar } from "@/components/scribble/LineActionToolbar";
+import { listSnapshots, saveSnapshot } from "@/lib/snapshots";
 import { scoreComplexity, detectSemanticDrift } from "@/lib/diagnostics";
 import { getLineStressAnalysis, calculateMatra, detectFlowMetric } from "@/lib/cadence-flow";
 import { countSyllables } from "@/lib/phonetics";
@@ -150,6 +154,8 @@ function ScribblePage() {
   const [rhymeLookupOpen, setRhymeLookupOpen] = useState(false);
   const [journalDrawerOpen, setJournalDrawerOpen] = useState(false);
   const [arsenalOpen, setArsenalOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [snapshotCount, setSnapshotCount] = useState(0);
   const [showMatra, setShowMatra] = useState(false);
   const [mode, setMode] = useState<ScribbleMode | null>("full-song");
   const [bpm, setBpm] = useState<number>(90);
@@ -167,7 +173,14 @@ function ScribblePage() {
     if (typeof localStorage !== "undefined") {
       const savedDraft = localStorage.getItem(DRAFT_KEY) || localStorage.getItem("voxscript:scribble-draft");
       if (savedDraft) setScribbleText(savedDraft);
+      setSnapshotCount(listSnapshots("scribble:draft").length);
     }
+    const onCmd = (e: Event) => {
+      const detail = (e as CustomEvent<{ action?: string }>).detail;
+      if (detail?.action === "open-snapshots") setHistoryOpen(true);
+    };
+    window.addEventListener("vibevox:command", onCmd);
+    return () => window.removeEventListener("vibevox:command", onCmd);
   }, []);
 
   // Auto-save draft on text change
@@ -187,6 +200,8 @@ function ScribblePage() {
 
   function handleClear() {
     if (scribbleText && confirm("Clear your scribble draft?")) {
+      saveSnapshot("scribble:draft", scribbleText, { label: "Before clear", auto: true });
+      setSnapshotCount(listSnapshots("scribble:draft").length);
       setScribbleText("");
       setResult(null);
       setSyncedPaths(null);
@@ -221,6 +236,11 @@ function ScribblePage() {
 
     startTransition(async () => {
       try {
+        saveSnapshot("scribble:draft", scribbleText, {
+          label: `Before ${mode ?? "synthesize"}`,
+          auto: true,
+        });
+        setSnapshotCount(listSnapshots("scribble:draft").length);
         addNotification({ stage: "cadence", message: `Synthesizing scribble in ${mode ?? "full-song"} mode…` });
         const res = await makeSenseOfScribble(scribbleText, mode ?? "full-song");
         setResult(res);
@@ -641,6 +661,21 @@ function ScribblePage() {
             <span className="font-medium hidden sm:inline">Arsenal</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(true)}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-card border border-border/80 text-xs text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors duration-150 ease-out cursor-pointer shrink-0"
+            title="Open Version History & Snapshots"
+          >
+            <History className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span className="font-medium hidden sm:inline">History</span>
+            {snapshotCount > 0 && (
+              <span className="text-[10px] font-mono px-1 rounded bg-primary/15 text-primary">
+                {snapshotCount}
+              </span>
+            )}
+          </button>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -800,6 +835,21 @@ because i got quite cries"
               spellCheck={false}
               rows={Math.max(14, linesCount + 2)}
               className="w-full bg-background/50 font-mono text-sm leading-relaxed p-3.5 rounded-md border border-border/60 focus-visible:ring-1 focus-visible:ring-primary/50 resize-none max-h-[580px] studio-scroll overflow-y-auto block"
+            />
+
+            <LineActionToolbar
+              activeLine={scribbleLines[cursorLineIdx] || ""}
+              context={scribbleLines.slice(Math.max(0, cursorLineIdx - 2), cursorLineIdx + 3).join("\n")}
+              onReplaceLine={(nextLine) => {
+                saveSnapshot("scribble:draft", scribbleText, {
+                  label: "Before line tweak",
+                  auto: true,
+                });
+                setSnapshotCount(listSnapshots("scribble:draft").length);
+                const updated = [...scribbleLines];
+                updated[cursorLineIdx] = nextLine;
+                handleTextChange(updated.join("\n"));
+              }}
             />
 
             <div className="flex items-center justify-between pt-2 border-t text-[11px] text-muted-foreground">
@@ -1195,6 +1245,16 @@ because i got quite cries"
           handleTextChange(scribbleText ? `${scribbleText}\n${line}` : line);
         }}
         recentLines={scribbleLines}
+      />
+
+      <SnapshotHistoryDrawer
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        docKey="scribble:draft"
+        docTitle="VibeLyrics Draft"
+        currentContent={scribbleText}
+        onCountChange={setSnapshotCount}
+        onRestore={(content) => handleTextChange(content)}
       />
     </div>
   );

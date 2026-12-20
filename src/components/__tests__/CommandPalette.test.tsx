@@ -14,6 +14,11 @@ vi.mock("@/lib/local-store", () => ({
     { id: "track-1", title: "Bangalore Drill", status: "done", updatedAt: 1000 },
     { id: "track-2", title: "Late Night Flow", status: "draft", updatedAt: 2000 },
   ]),
+  getJournalEntries: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock("@/lib/chat-store", () => ({
+  listNotes: vi.fn().mockResolvedValue([]),
 }));
 
 describe("CommandPalette Component", () => {
@@ -25,7 +30,7 @@ describe("CommandPalette Component", () => {
     const handleOpenChange = vi.fn();
     render(<CommandPalette open={true} onOpenChange={handleOpenChange} />);
 
-    expect(screen.getByPlaceholderText(/Type a command or search/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Search commands/i)).toBeInTheDocument();
     expect(screen.getByText("Library")).toBeInTheDocument();
     expect(screen.getByText("VibeLyrics")).toBeInTheDocument();
     expect(screen.getByText("Journal")).toBeInTheDocument();
