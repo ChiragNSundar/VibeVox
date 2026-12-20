@@ -117,17 +117,23 @@ export function ScribbleResultView({
                               {highlighted.schemeLetter}
                             </span>
                           )}
-                          <span
-                            className="select-text cursor-pointer leading-relaxed text-sm font-medium break-words"
-                            onClick={(e) => {
-                              const target = (e.target as HTMLElement).closest(".word-hover") as HTMLElement | null;
-                              if (target) {
-                                const w = target.getAttribute("data-word") || target.textContent || "";
-                                if (w.trim()) onWordClick(w.trim());
-                              }
-                            }}
-                            dangerouslySetInnerHTML={{ __html: highlighted?.html || line }}
-                          />
+                          {highlighted?.html ? (
+                            <span
+                              className="select-text cursor-pointer leading-relaxed text-sm font-medium break-words"
+                              onClick={(e) => {
+                                const target = (e.target as HTMLElement).closest(".word-hover") as HTMLElement | null;
+                                if (target) {
+                                  const w = target.getAttribute("data-word") || target.textContent || "";
+                                  if (w.trim()) onWordClick(w.trim());
+                                }
+                              }}
+                              dangerouslySetInnerHTML={{ __html: highlighted.html }}
+                            />
+                          ) : (
+                            <span className="select-text leading-relaxed text-sm font-medium break-words">
+                              {line}
+                            </span>
+                          )}
                         </div>
                         <span className="text-[10px] text-muted-foreground/70 shrink-0 font-mono">
                           {syllables} syl

@@ -25,6 +25,16 @@ export type HighlightedLineResult = {
   anaphora?: { phrase: string; groupKey: string };
 };
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => {
+    if (ch === "&") return "&amp;";
+    if (ch === "<") return "&lt;";
+    if (ch === ">") return "&gt;";
+    if (ch === '"') return "&quot;";
+    return "&#39;";
+  });
+}
+
 // 12 studio-curated harmonious rhyme palette names
 export const RHYME_GROUP_CLASSES = [
   "rhyme-group-1",  // Warm Amber / Gold
@@ -1068,7 +1078,7 @@ export function highlightLyrics(
     const wordIndices = lineWordMap[l];
     if (!wordIndices.length) {
       results.push({
-        html: lines[l],
+        html: escapeHtml(lines[l]),
         hasInternalRhyme: false,
         syllables: 0,
       });
@@ -1093,8 +1103,10 @@ export function highlightLyrics(
       if (mosaicBlock && w === mosaicBlock.startWordIdx) {
         // Render unified enclosing mosaic block with compound bounding box & individually selectable words
         const lastIdx = wordIndices[mosaicBlock.endWordIdx];
-        const lastWordInBlock = allTokens[lastIdx]?.clean || "";
-        const soundAttr = wordSoundLabels[lastIdx] ? ` data-sound="${wordSoundLabels[lastIdx]}"` : "";
+        const lastWordInBlock = escapeHtml(allTokens[lastIdx]?.clean || "");
+        const soundAttr = wordSoundLabels[lastIdx]
+          ? ` data-sound="${escapeHtml(wordSoundLabels[lastIdx])}"`
+          : "";
         const innerWordsHtml: string[] = [];
 
         for (let mw = mosaicBlock.startWordIdx; mw <= mosaicBlock.endWordIdx; mw++) {
@@ -1103,17 +1115,19 @@ export function highlightLyrics(
           const mFirst = mTok.clean[0]?.toLowerCase();
           const isAllit = mFirst && (onsetCounts.get(mFirst) || 0) >= 2;
           const wordText = isAllit && mTok.original.length > 0
-            ? `<span class="allit-char" title="Alliteration (${mFirst}-)">${mTok.original[0]}</span>${mTok.original.slice(1)}`
-            : mTok.original;
-          const wSound = wordSoundLabels[mIdx] ? ` data-sound="${wordSoundLabels[mIdx]}"` : "";
+            ? `<span class="allit-char" title="Alliteration (${escapeHtml(mFirst)}-)">${escapeHtml(mTok.original[0])}</span>${escapeHtml(mTok.original.slice(1))}`
+            : escapeHtml(mTok.original);
+          const wSound = wordSoundLabels[mIdx]
+            ? ` data-sound="${escapeHtml(wordSoundLabels[mIdx])}"`
+            : "";
           innerWordsHtml.push(
-            `<span class="word-hover cursor-pointer" data-word="${mTok.clean}"${wSound}>${wordText}</span>`
+            `<span class="word-hover cursor-pointer" data-word="${escapeHtml(mTok.clean)}"${wSound}>${wordText}</span>`
           );
         }
 
         const innerPhrase = innerWordsHtml.join(" ");
         htmlParts.push(
-          `<span class="mosaic-pill mosaic-compound-pill rhyme-group-1 rhyme-word select-text" data-word="${lastWordInBlock}" data-compound="${mosaicBlock.phrase}"${soundAttr}><span class="mosaic-bracket">[</span>${innerPhrase}<span class="mosaic-bracket">]</span><sup class="mosaic-badge">¹</sup></span>`
+          `<span class="mosaic-pill mosaic-compound-pill rhyme-group-1 rhyme-word select-text" data-word="${lastWordInBlock}" data-compound="${escapeHtml(mosaicBlock.phrase)}"${soundAttr}><span class="mosaic-bracket">[</span>${innerPhrase}<span class="mosaic-bracket">]</span><sup class="mosaic-badge">¹</sup></span>`
         );
         w = mosaicBlock.endWordIdx; // skip words consumed by mosaic block
         lineGroupClass = "rhyme-group-1";
@@ -1123,24 +1137,26 @@ export function highlightLyrics(
       const idx = wordIndices[w];
       const tok = allTokens[idx];
       const classes = wordClasses[idx];
-      const badge = wordBadges[idx] ? `<sup class="mosaic-badge">${wordBadges[idx]}</sup>` : "";
+      const badge = wordBadges[idx] ? `<sup class="mosaic-badge">${escapeHtml(wordBadges[idx])}</sup>` : "";
 
       // Format with glowing initial consonant if part of an alliterative run
       const firstChar = tok.clean[0]?.toLowerCase();
       const isAlliterative = firstChar && (onsetCounts.get(firstChar) || 0) >= 2;
       const formattedWord = isAlliterative && tok.original.length > 0
-        ? `<span class="allit-char" title="Alliteration (${firstChar}-)">${tok.original[0]}</span>${tok.original.slice(1)}`
-        : tok.original;
+        ? `<span class="allit-char" title="Alliteration (${escapeHtml(firstChar)}-)">${escapeHtml(tok.original[0])}</span>${escapeHtml(tok.original.slice(1))}`
+        : escapeHtml(tok.original);
 
       if (!classes.size) {
         htmlParts.push(
-          `<span class="word-hover" data-word="${tok.clean}">${formattedWord}</span>`
+          `<span class="word-hover" data-word="${escapeHtml(tok.clean)}">${formattedWord}</span>`
         );
         continue;
       }
 
       const clsStr = Array.from(classes).sort().join(" ");
-      const soundAttr = wordSoundLabels[idx] ? ` data-sound="${wordSoundLabels[idx]}"` : "";
+      const soundAttr = wordSoundLabels[idx]
+        ? ` data-sound="${escapeHtml(wordSoundLabels[idx])}"`
+        : "";
 
       if (idx === wordIndices[wordIndices.length - 1]) {
         for (const cls of classes) {
@@ -1149,7 +1165,7 @@ export function highlightLyrics(
       }
 
       htmlParts.push(
-        `<span class="word-hover ${clsStr}" data-word="${tok.clean}"${soundAttr}>${formattedWord}${badge}</span>`
+        `<span class="word-hover ${escapeHtml(clsStr)}" data-word="${escapeHtml(tok.clean)}"${soundAttr}>${formattedWord}${badge}</span>`
       );
     }
 

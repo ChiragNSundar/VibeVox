@@ -131,6 +131,8 @@ export function openPrintWindow(html: string) {
   if (typeof window === "undefined") return;
   const w = window.open("", "_blank", "width=900,height=1000");
   if (!w) return;
+  w.opener = null;
+  w.document.open();
   w.document.write(html);
   w.document.close();
   // Give the browser a tick to layout fonts before triggering print.
