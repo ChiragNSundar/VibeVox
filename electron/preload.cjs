@@ -9,9 +9,20 @@ contextBridge.exposeInMainWorld("vibevoxDesktop", {
   goBack: () => ipcRenderer.send("tabs:back"),
   goForward: () => ipcRenderer.send("tabs:forward"),
   reload: () => ipcRenderer.send("tabs:reload"),
+  getVersion: () => ipcRenderer.invoke("app:getVersion"),
+  getUpdaterState: () => ipcRenderer.invoke("updater:getState"),
+  checkForUpdates: () => ipcRenderer.invoke("updater:check"),
+  installUpdate: () => ipcRenderer.invoke("updater:install"),
   onSplitState: (callback) => {
+    if (typeof callback !== "function") return () => {};
     const listener = (_event, state) => callback(state);
     ipcRenderer.on("split:state", listener);
     return () => ipcRenderer.removeListener("split:state", listener);
+  },
+  onUpdaterState: (callback) => {
+    if (typeof callback !== "function") return () => {};
+    const listener = (_event, state) => callback(state);
+    ipcRenderer.on("updater:state", listener);
+    return () => ipcRenderer.removeListener("updater:state", listener);
   },
 });

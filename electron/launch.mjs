@@ -47,12 +47,16 @@ async function main() {
 
   if (isLocalTarget && !(await isPortOpen(port, host))) {
     console.log(`[VibeVox Desktop] Starting dev server on ${targetUrl}…`);
-    const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
-    devProc = spawn(npmCmd, ["run", "dev"], {
-      cwd: rootDir,
-      stdio: "inherit",
-      shell: process.platform === "win32",
-    });
+    devProc = process.platform === "win32"
+      ? spawn("cmd.exe /c npm run dev", {
+          cwd: rootDir,
+          stdio: "inherit",
+          shell: true,
+        })
+      : spawn("npm", ["run", "dev"], {
+          cwd: rootDir,
+          stdio: "inherit",
+        });
 
     const ready = await waitForPort(port, host);
     if (!ready) {
@@ -67,18 +71,14 @@ async function main() {
   const electronEnv = { ...process.env };
   delete electronEnv.ELECTRON_RUN_AS_NODE;
 
-  const electronBin = path.join(
-    rootDir,
-    "node_modules",
-    ".bin",
-    process.platform === "win32" ? "electron.cmd" : "electron",
-  );
+  const electronExe = process.platform === "win32"
+    ? path.join(rootDir, "node_modules", "electron", "dist", "electron.exe")
+    : path.join(rootDir, "node_modules", ".bin", "electron");
 
-  const appProc = spawn(electronBin, [path.join(__dirname, "main.cjs")], {
+  const appProc = spawn(electronExe, [path.join(__dirname, "main.cjs")], {
     cwd: rootDir,
     stdio: "inherit",
     env: electronEnv,
-    shell: process.platform === "win32",
   });
 
   const cleanup = () => {
