@@ -176,14 +176,29 @@ function sanitizeWindowBounds(saved, displays) {
   return visible ? { x, y, width, height } : { width, height };
 }
 
+const DANGEROUS_DOWNLOAD_EXTS = new Set([
+  ".exe", ".msi", ".msp", ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe",
+  ".js", ".jse", ".wsf", ".wsh", ".hta", ".scr", ".pif", ".com", ".dll",
+  ".reg", ".lnk", ".jar", ".app", ".dmg", ".sh",
+]);
+
+function isDangerousDownloadFilename(filename) {
+  if (typeof filename !== "string" || !filename.trim()) return true;
+  const base = path.basename(filename.trim()).toLowerCase();
+  const ext = path.extname(base);
+  return DANGEROUS_DOWNLOAD_EXTS.has(ext);
+}
+
 module.exports = {
   TAB_ALLOWED_HOSTS,
   TAB_POPUP_HOSTS,
+  DANGEROUS_DOWNLOAD_EXTS,
   isSafeExternalUrl,
   isAllowedTabNavigation,
   isAllowedPopupUrl,
   isAllowedPermission,
   isTrustedShellSender,
+  isDangerousDownloadFilename,
   sanitizeRatio,
   sanitizeWindowBounds,
   getOrigin,

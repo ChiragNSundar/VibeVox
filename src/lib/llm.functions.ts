@@ -1,14 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { isSafeLocalLlmUrl } from "./url-security";
+
+const PING_TIMEOUT_MS = 5_000;
+const CHAT_TIMEOUT_MS = 90_000;
+const MAX_CHAT_RESPONSE_CHARS = 1_000_000;
+const MAX_CATALOG_RESPONSE_CHARS = 512_000;
 
 function isLocalhost(urlStr: string): boolean {
-  try {
-    const u = new URL(urlStr);
-    const host = u.hostname.toLowerCase();
-    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "0.0.0.0";
-  } catch {
-    return false;
-  }
+  return isSafeLocalLlmUrl(urlStr);
 }
 
 const PingInput = z.object({
@@ -32,6 +32,8 @@ export const proxyPingFn = createServerFn({ method: "POST" })
       const modelsRes = await fetch(`${cleanBase}/models`, {
         method: "GET",
         headers,
+        redirect: "manual",
+        signal: AbortSignal.timeout(PING_TIMEOUT_MS),
       });
       if (modelsRes.ok) {
         return { ok: true, message: `Connected via local relay. Server is ready.` };
@@ -41,6 +43,8 @@ export const proxyPingFn = createServerFn({ method: "POST" })
       const v1Res = await fetch(`${cleanBase}/v1/models`, {
         method: "GET",
         headers,
+        redirect: "manual",
+        signal: AbortSignal.timeout(PING_TIMEOUT_MS),
       });
       if (v1Res.ok) {
         return { ok: true, message: `Connected via local relay. Server is ready.` };
@@ -73,6 +77,8 @@ export const proxyChatFn = createServerFn({ method: "POST" })
       method: "POST",
       headers,
       body: JSON.stringify(data.body),
+      redirect: "manual",
+      signal: AbortSignal.timeout(CHAT_TIMEOUT_MS),
     });
 
     if (!res.ok) {
@@ -80,7 +86,8 @@ export const proxyChatFn = createServerFn({ method: "POST" })
       throw new Error(`${res.status} ${res.statusText} — ${txt.slice(0, 200)}`);
     }
 
-    const json = (await res.json()) as { choices?: { message?: { content?: string; reasoning_content?: string } }[] };
+    const rawText = (await res.text()).slice(0, MAX_CHAT_RESPONSE_CHARS);
+    const json = JSON.parse(rawText) as { choices?: { message?: { content?: string; reasoning_content?: string } }[] };
     const msg = json.choices?.[0]?.message;
     const raw = msg?.content || "";
     return raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
@@ -102,9 +109,14 @@ export const proxyCatalogFn = createServerFn({ method: "POST" })
     if (data.apiKey) headers.Authorization = `Bearer ${data.apiKey}`;
 
     try {
-      const res = await fetch(`${cleanBase}/models`, { headers });
+      const res = await fetch(`${cleanBase}/models`, {
+        headers,
+        redirect: "manual",
+        signal: AbortSignal.timeout(PING_TIMEOUT_MS),
+      });
       if (!res.ok) return { models: [] };
-      const json = (await res.json()) as { data?: Array<{ id?: string; context_length?: number }> };
+      const rawText = (await res.text()).slice(0, MAX_CATALOG_RESPONSE_CHARS);
+      const json = JSON.parse(rawText) as { data?: Array<{ id?: string; context_length?: number }> };
       const rows = Array.isArray(json.data) ? json.data : [];
       return {
         models: rows.map((m) => ({

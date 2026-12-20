@@ -1,5 +1,40 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { isPublicHttpUrl } from "./url-security";
+
+const MAX_REDIRECTS = 3;
+const MAX_HTML_BYTES = 2 * 1024 * 1024;
+const FETCH_TIMEOUT_MS = 10_000;
+
+async function fetchPublicHtml(initialUrl: string): Promise<{ res: Response; finalUrl: string }> {
+  let currentUrl = initialUrl;
+
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (!isPublicHttpUrl(currentUrl)) {
+      throw new Error("Blocked URL: only public HTTP/HTTPS hosts are allowed.");
+    }
+
+    const res = await fetch(currentUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (VibeVox Lyrics Harvester)",
+        Accept: "text/html,application/xhtml+xml",
+      },
+      redirect: "manual",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get("location");
+      if (!location) throw new Error(`Redirect response (HTTP ${res.status}) missing Location header.`);
+      currentUrl = new URL(location, currentUrl).toString();
+      continue;
+    }
+
+    return { res, finalUrl: currentUrl };
+  }
+
+  throw new Error("Too many redirects while fetching URL.");
+}
 
 // Strip HTML to readable text; extract lyric-like lines.
 // Honest scope: we fetch a URL the user provides. They are responsible for
@@ -62,14 +97,11 @@ export const harvestFromUrl = createServerFn({ method: "POST" })
   .validator((d: unknown) => Input.parse(d))
   .handler(async ({ data }) => {
     let res: Response;
+    let finalUrl: string;
     try {
-      res = await fetch(data.url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (VoxScript Lyrics Harvester)",
-          Accept: "text/html,application/xhtml+xml",
-        },
-        redirect: "follow",
-      });
+      const fetched = await fetchPublicHtml(data.url);
+      res = fetched.res;
+      finalUrl = fetched.finalUrl;
     } catch (e) {
       throw new Error(`Could not reach ${data.url}: ${(e as Error).message}`);
     }
@@ -78,8 +110,12 @@ export const harvestFromUrl = createServerFn({ method: "POST" })
     if (!ct.includes("html") && !ct.includes("text")) {
       throw new Error(`Unsupported content type: ${ct || "unknown"}`);
     }
-    const html = await res.text();
-    const title = extractTitle(html, new URL(data.url).hostname);
+    const contentLength = Number(res.headers.get("content-length") || 0);
+    if (contentLength > MAX_HTML_BYTES) {
+      throw new Error("Remote page exceeds the 2 MB safety limit.");
+    }
+    const html = (await res.text()).slice(0, MAX_HTML_BYTES);
+    const title = extractTitle(html, new URL(finalUrl).hostname);
     const text = stripHtml(html);
     const bars = extractBars(text);
     if (bars.length < 4) {
@@ -88,7 +124,7 @@ export const harvestFromUrl = createServerFn({ method: "POST" })
     // Cap so we don't ship an entire novel back to the client.
     return {
       title,
-      sourceUrl: data.url,
+      sourceUrl: finalUrl,
       bars: bars.slice(0, 200),
       totalFound: bars.length,
     };

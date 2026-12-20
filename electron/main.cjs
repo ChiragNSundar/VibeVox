@@ -31,6 +31,7 @@ const {
   isAllowedPopupUrl,
   isAllowedPermission,
   isTrustedShellSender,
+  isDangerousDownloadFilename,
   sanitizeRatio,
   sanitizeWindowBounds,
 } = require("./security.cjs");
@@ -46,6 +47,11 @@ const TAB_BAR_HEIGHT = 44;
 const DIVIDER_WIDTH = 6;
 const SHELL_HTML_PATH = path.join(__dirname, "shell.html");
 const ICON_PATH = path.join(__dirname, process.platform === "win32" ? "icon.ico" : "icon.png");
+
+// Force Chromium renderer sandboxing unconditionally before app ready.
+if (typeof app.enableSandbox === "function") {
+  app.enableSandbox();
+}
 
 // Enforce single instance so two processes never fight over IndexedDB / OPFS.
 const gotLock = app.requestSingleInstanceLock();
@@ -82,7 +88,10 @@ function getWindowStateFile() {
 
 function loadWindowState() {
   try {
-    const raw = fs.readFileSync(getWindowStateFile(), "utf8");
+    const file = getWindowStateFile();
+    const stat = fs.statSync(file);
+    if (stat.size > 16 * 1024) return {};
+    const raw = fs.readFileSync(file, "utf8");
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === "object") {
       if (typeof parsed.splitRatio === "number") {
@@ -300,6 +309,34 @@ function configureSessions() {
       const url = requestingOrigin || webContents?.getURL?.() || "";
       return isAllowedPermission(tab.id, permission, url, vibevoxBaseUrl);
     });
+
+    // Block silent screen/display capture requests from all embedded tabs.
+    if (typeof ses.setDisplayMediaRequestHandler === "function") {
+      ses.setDisplayMediaRequestHandler((_request, callback) => {
+        callback({});
+      });
+    }
+
+    // Block executable/script downloads inside embedded views to prevent drive-by drops.
+    ses.on("will-download", (event, item) => {
+      if (isDangerousDownloadFilename(item.getFilename())) {
+        event.preventDefault();
+      }
+    });
+
+    // Ensure baseline security headers on VibeVox tab even during local dev mode.
+    if (tab.id === "vibevox") {
+      ses.webRequest.onHeadersReceived((details, callback) => {
+        const headers = { ...(details.responseHeaders || {}) };
+        if (!headers["X-Content-Type-Options"] && !headers["x-content-type-options"]) {
+          headers["X-Content-Type-Options"] = ["nosniff"];
+        }
+        if (!headers["Referrer-Policy"] && !headers["referrer-policy"]) {
+          headers["Referrer-Policy"] = ["strict-origin-when-cross-origin"];
+        }
+        callback({ responseHeaders: headers });
+      });
+    }
   }
 }
 
@@ -641,6 +678,12 @@ function registerIpcHandlers() {
     return quitAndInstallUpdate();
   });
 }
+
+// Never bypass TLS certificate errors anywhere in the desktop app.
+app.on("certificate-error", (event, _webContents, _url, _error, _certificate, callback) => {
+  event.preventDefault();
+  callback(false);
+});
 
 // Global defense-in-depth across every WebContents created by Electron.
 app.on("web-contents-created", (_event, contents) => {
