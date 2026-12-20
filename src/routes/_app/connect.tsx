@@ -40,6 +40,15 @@ import { LlmScanPanel } from "@/components/connect/LlmScanPanel";
 import { WhisperScanPanel } from "@/components/connect/WhisperScanPanel";
 
 export const Route = createFileRoute("/_app/connect")({
+  head: () => ({
+    meta: [
+      { title: "Connect AI · VibeVox" },
+      {
+        name: "description",
+        content: "Auto-discover and configure local LLM, Whisper, and hosted AI providers.",
+      },
+    ],
+  }),
   component: ConnectPage,
 });
 

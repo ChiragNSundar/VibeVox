@@ -127,7 +127,7 @@ const PREMADE_STRUCTURES: Record<ScribbleMode, string> = {
 export const Route = createFileRoute("/_app/scribble")({
   head: () => ({
     meta: [
-      { title: "VibeLyrics Studio — VibeVox" },
+      { title: "VibeLyrics Studio · VibeVox" },
       {
         name: "description",
         content: "Scribble messy thoughts, fragmented bars, and voice memos. The AI makes sense of it and syncs to your local brain.",

@@ -21,7 +21,7 @@ import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-4">
       <Card className="max-w-md w-full text-center p-8 border-border/80 shadow-2xl bg-card/70 backdrop-blur-md space-y-6">
         <div className="space-y-2">
           <Badge variant="outline" className="text-xs font-mono bg-primary/10 text-primary border-primary/30">
@@ -100,7 +100,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-8">
       <Card className="max-w-lg w-full p-6 sm:p-8 border-destructive/40 shadow-2xl bg-card/80 backdrop-blur-md space-y-6">
         <div className="flex items-start gap-3">
           <div className="p-2.5 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive shrink-0">
@@ -198,6 +198,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "theme-color", content: "#1b1b1f" },
       { title: "VibeVox — AI Vocal & Lyric Studio" },
       { name: "description", content: "Advanced punch-in lyric studio with localized Brain RAG, VibeLyrics, and cadence intelligence." },
       { name: "author", content: "VibeVox" },
@@ -208,6 +209,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@VibeVox" },
     ],
     links: [
+      {
+        rel: "icon",
+        type: "image/svg+xml",
+        href: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231b1b1f'/%3E%3Crect x='12' y='6' width='8' height='14' rx='4' fill='%23f2a65a'/%3E%3Cpath d='M9 16a7 7 0 0 0 14 0M16 23v3' stroke='%23f2a65a' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -226,7 +232,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-screen bg-background text-foreground font-sans antialiased">
+      <body className="min-h-dvh bg-background text-foreground font-sans antialiased">
         {children}
         <Toaster richColors position="bottom-right" />
         <Scripts />

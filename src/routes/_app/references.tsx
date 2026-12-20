@@ -35,7 +35,7 @@ import { Trash2, FileText, Search, Globe, Check, Loader2, Music, Brain, Target, 
 export const Route = createFileRoute("/_app/references")({
   head: () => ({
     meta: [
-      { title: "Reference & Style Intelligence — VibeVox" },
+      { title: "Reference & Style Intelligence · VibeVox" },
       { name: "description", content: "Fetch reference track lyrics from the web — extract cadence fingerprints and ingest into AI style memory." },
     ],
   }),

@@ -370,10 +370,10 @@ function NewTrack() {
       : busy === "transcribing" ? "Mapping cadence & transcribing…"
       : "Writing & editing lyrics…";
     return (
-      <Card className="p-12 text-center max-w-md mx-auto">
-        <Loader2 className="h-8 w-8 text-primary mx-auto mb-4 animate-spin" />
-        <h2 className="font-display text-lg font-semibold">{label}</h2>
-        <p className="text-sm text-muted-foreground mt-1">
+      <Card className="p-12 text-center max-w-md mx-auto" role="status" aria-live="polite" aria-busy="true">
+        <Loader2 className="h-8 w-8 text-primary mx-auto mb-4 animate-spin" aria-hidden="true" />
+        <h2 className="font-display text-lg font-semibold text-balance">{label}</h2>
+        <p className="text-sm text-muted-foreground mt-1 text-pretty">
           Multi-pass ghostwriter + Drake-tier critic loop. Usually 60–180 seconds.
         </p>
       </Card>
@@ -384,8 +384,8 @@ function NewTrack() {
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h1 className="font-display text-3xl font-semibold">New track</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <h1 className="font-display text-3xl font-semibold text-balance">New track</h1>
+          <p className="text-sm text-muted-foreground mt-1 text-pretty">
             Drop a voice memo, record directly, or run on your local LLM.
           </p>
         </div>
@@ -403,7 +403,7 @@ function NewTrack() {
 
       <Collapsible defaultOpen>
         <CollapsibleTrigger asChild>
-          <button className="w-full flex items-center justify-between p-3 rounded-md border border-border hover:border-primary/50 transition-colors text-sm">
+          <button type="button" className="w-full flex items-center justify-between p-3 rounded-md border border-border hover:border-primary/50 transition-colors text-sm">
             <span className="flex items-center gap-2 font-display font-semibold">
               <Sliders className="h-4 w-4 text-primary" />
               Style brief
@@ -438,7 +438,7 @@ function NewTrack() {
           </TabsList>
 
           <TabsContent value="audio" className="space-y-4 pt-4">
-            <label className="block border-2 border-dashed border-border rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 transition-colors">
+            <label className="block border-2 border-dashed border-border rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 focus-within:border-primary focus-within:ring-1 focus-within:ring-ring transition-colors">
               <Upload className="h-7 w-7 text-primary mx-auto mb-2" />
               <div className="font-display font-semibold text-sm">Upload audio file</div>
               <div className="text-xs text-muted-foreground mt-1">
@@ -494,6 +494,7 @@ function NewTrack() {
             <Textarea
               value={localTranscript}
               onChange={(e) => setLocalTranscript(e.target.value)}
+              aria-label="Paste voice memo transcript"
               placeholder="uh, yeah, like I'm driving through the city late at night, palm trees blurring..."
               rows={6}
               className="font-mono text-xs"
@@ -511,10 +512,11 @@ function NewTrack() {
                 <div className="flex items-center justify-between">
                   <h3 className="font-display font-semibold">{localResult.lyrics.title}</h3>
                   <div className="flex items-center gap-2">
-                    <Badge variant="secondary">{localResult.score.toFixed(1)}/10</Badge>
+                    <Badge variant="secondary" className="tabular-nums">{localResult.score.toFixed(1)}/10</Badge>
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label="Copy generated lyrics"
                       onClick={() => {
                         const txt = localResult.lyrics.sections
                           .map((s) => `[${s.type.toUpperCase()}]\n${s.lines.join("\n")}`)

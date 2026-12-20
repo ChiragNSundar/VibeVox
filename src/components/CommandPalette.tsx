@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { Command } from "cmdk";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { listTracks, type LocalTrack } from "@/lib/local-store";
 import { useIsMac } from "@/hooks/use-shortcuts";
 import {
@@ -75,13 +75,15 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="p-0 gap-0 max-w-[540px] overflow-hidden border-border/60 bg-background/95 backdrop-blur-xl shadow-2xl [&>button]:hidden">
+        <DialogTitle className="sr-only">Command Palette</DialogTitle>
+        <DialogDescription className="sr-only">Search navigation, actions, and recent tracks.</DialogDescription>
         <Command
           className="flex flex-col"
           loop
         >
           {/* Search input */}
           <div className="flex items-center border-b border-border/50 px-3">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
             <Command.Input
               autoFocus
               placeholder="Type a command or search…"
@@ -113,7 +115,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     }
                     className="group flex items-center gap-3 rounded-md px-2 py-2 text-sm cursor-pointer select-none aria-selected:bg-accent aria-selected:text-accent-foreground transition-colors"
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground group-aria-selected:text-accent-foreground transition-colors" />
+                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground group-aria-selected:text-accent-foreground transition-colors" aria-hidden="true" />
                     <span className="flex-1">{item.label}</span>
                   </Command.Item>
                 );
@@ -143,7 +145,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     }
                     className="group flex items-center gap-3 rounded-md px-2 py-2 text-sm cursor-pointer select-none aria-selected:bg-accent aria-selected:text-accent-foreground transition-colors"
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground group-aria-selected:text-accent-foreground transition-colors" />
+                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground group-aria-selected:text-accent-foreground transition-colors" aria-hidden="true" />
                     <span className="flex-1">{action.label}</span>
                   </Command.Item>
                 );
@@ -167,7 +169,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     }
                     className="group flex items-center gap-3 rounded-md px-2 py-2 text-sm cursor-pointer select-none aria-selected:bg-accent aria-selected:text-accent-foreground transition-colors"
                   >
-                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground group-aria-selected:text-accent-foreground transition-colors" />
+                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground group-aria-selected:text-accent-foreground transition-colors" aria-hidden="true" />
                     <span className="flex-1 truncate">{track.title}</span>
                     <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground bg-muted/50 border border-border/40 group-aria-selected:text-accent-foreground group-aria-selected:bg-accent-foreground/10 group-aria-selected:border-accent-foreground/20 transition-colors">
                       {track.status}

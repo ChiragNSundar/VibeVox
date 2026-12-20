@@ -46,7 +46,7 @@ import { countSyllables } from "@/lib/lyrics-analysis";
 export const Route = createFileRoute("/_app/brain")({
   head: () => ({
     meta: [
-      { title: "Localized Brain & Memory — VoxScript" },
+      { title: "Localized Brain & Memory · VibeVox" },
       {
         name: "description",
         content: "Local drop-folder ingestion and RAG knowledge base for lyric generation.",

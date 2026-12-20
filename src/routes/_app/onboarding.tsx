@@ -18,7 +18,7 @@ const ONBOARDING_KEY = "voxscript:onboarding-complete";
 export const Route = createFileRoute("/_app/onboarding")({
   head: () => ({
     meta: [
-      { title: "Get Started — VibeVox" },
+      { title: "Get Started · VibeVox" },
       { name: "description", content: "Set up your local AI and get familiar with VibeVox in 3 easy steps." },
     ],
   }),
