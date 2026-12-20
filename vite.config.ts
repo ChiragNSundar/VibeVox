@@ -10,4 +10,12 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    optimizeDeps: {
+      include: [
+        "use-sync-external-store/shim",
+        "use-sync-external-store/shim/with-selector",
+      ],
+    },
+  },
 });
